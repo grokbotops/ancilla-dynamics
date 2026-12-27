@@ -218,11 +218,6 @@ def route_checks(browser, origin, out):
             page.goto(origin + path, wait_until="load")
             page.wait_for_timeout(1200)
             page.screenshot(path=str(out / f"{label}-hero.png"))
-            for step in range(21):
-                scroll_to(page, step / 20)
-                if size == "phone" and step in (0, 10, 20):
-                    missing = page.evaluate(TAP_JS, ["/clinics/", "/trades/", BOOKING])
-                    check(6, not missing, f"{label} one tap at {step * 5}%, missing {missing}")
             if size == "phone" and route == "home":
                 clear = page.evaluate("""() => {
                   const copy = document.querySelector('.hero__copy');
@@ -231,6 +226,11 @@ def route_checks(browser, origin, out):
                   return copy.getBoundingClientRect().bottom <= bar.getBoundingClientRect().top + 1;
                 }""")
                 check(6, clear, f"{label} hero copy sits above the phone bar")
+            for step in range(21):
+                scroll_to(page, step / 20)
+                if size == "phone" and step in (0, 10, 20):
+                    missing = page.evaluate(TAP_JS, ["/clinics/", "/trades/", BOOKING])
+                    check(6, not missing, f"{label} one tap at {step * 5}%, missing {missing}")
             cls = page.evaluate("window.__cls")
             check(4, cls < 0.05, f"{label} CLS {cls:.4f}")
             extra = page.evaluate("document.documentElement.scrollWidth") - width
@@ -297,6 +297,138 @@ def media_checks(browser, origin):
     page.close()
 
 
+def parse_rgb(value):
+    match = re.match(r"rgba?\(([^)]+)\)", value or "")
+    if not match:
+        return None
+    nums = [float(part) for part in re.split(r"[ ,/]+", match.group(1)) if part]
+    return tuple(nums[:3]) if len(nums) >= 3 else None
+
+
+def rel_lum(rgb):
+    def channel(value):
+        value = value / 255
+        return value / 12.92 if value <= 0.04045 else ((value + 0.055) / 1.055) ** 2.4
+    red, green, blue = (channel(part) for part in rgb)
+    return 0.2126 * red + 0.7152 * green + 0.0722 * blue
+
+
+def contrast_ratio(fg, bg):
+    lighter, darker = sorted((rel_lum(fg), rel_lum(bg)), reverse=True)
+    return (lighter + 0.05) / (darker + 0.05)
+
+
+def review_checks(browser, origin, out):
+    for size in SIZES:
+        context, page, log = open_page(browser, size)
+        page.goto(origin + "/", wait_until="load")
+        page.wait_for_timeout(800)
+        for target in (0.4, 0.55, 0.75):
+            page.evaluate("""(want) => {
+              const stage = document.querySelector('.stage');
+              const pin = document.querySelector('.pin');
+              const travel = Math.max(1, stage.offsetHeight - pin.offsetHeight);
+              const t = 0.15 + want * 0.6;
+              window.scrollTo(0, stage.offsetTop + t * travel);
+            }""", target)
+            page.wait_for_timeout(250)
+            hits = page.evaluate("""() => {
+              const pin = document.querySelector('.pin').getBoundingClientRect();
+              const p = Number(getComputedStyle(document.querySelector('.stage')).getPropertyValue('--p')) || 0;
+              const cover = pin.top + (1 - p) * pin.height;
+              const y = Math.min(pin.bottom - 12, cover + 28);
+              return [0.2, 0.5, 0.8].map((fx) => {
+                const x = pin.left + pin.width * fx;
+                const el = document.elementFromPoint(x, y);
+                return {
+                  p, x, y,
+                  ink: Boolean(el && el.closest('.scene--ink')),
+                  stone: Boolean(el && el.closest('.scene--stone')),
+                  name: el ? (el.className || el.tagName) : 'none'
+                };
+              });
+            }""")
+            bad = [hit for hit in hits if hit["ink"] or not hit["stone"]]
+            check(4, not bad, f"home-{size} inversion p={target} hits stone {hits}")
+            page.screenshot(path=str(out / f"home-{size}-wipe-{str(target).replace('.', '')}.png"))
+        check(3, not log["errors"], f"home-{size} inversion clean run {log['errors'][:5]}")
+        context.close()
+
+    context, page, log = open_page(browser, "desktop")
+    page.goto(origin + "/clinics/", wait_until="load")
+    page.wait_for_timeout(800)
+    price = page.evaluate("""() => {
+      const amount = document.querySelector('.price__amount');
+      const num = amount && amount.querySelector('.num');
+      return amount && num ? { amount: getComputedStyle(amount).fontSize, num: getComputedStyle(num).fontSize } : null;
+    }""")
+    check(4, bool(price) and price["amount"] == price["num"], f"clinics price numeral size {price}")
+    page.locator("#price").screenshot(path=str(out / "clinics-desktop-price.png"))
+
+    copies = page.locator(".engine__copy")
+    hidden = []
+    for index in range(copies.count()):
+        copies.nth(index).scroll_into_view_if_needed()
+        page.wait_for_timeout(200)
+        hit = copies.nth(index).evaluate("""(copy) => {
+          const r = copy.getBoundingClientRect();
+          const el = document.elementFromPoint(r.left + Math.min(48, r.width / 2), r.top + Math.min(20, r.height / 2));
+          return {
+            text: copy.textContent.replace(/\\s+/g, ' ').trim().slice(0, 72),
+            ok: Boolean(el) && (copy.contains(el) || el === copy),
+            stage: Boolean(el && el.closest('.engine__stage')),
+            name: el ? (el.className || el.tagName) : 'none'
+          };
+        }""")
+        if not hit["ok"] or hit["stage"]:
+            hidden.append(hit)
+    check(4, not hidden, f"clinics desktop beat copy hittable {hidden}")
+    marks = page.evaluate("""() => [...document.querySelectorAll('.engine__mark')].map((mark) => {
+      const r = mark.getBoundingClientRect();
+      return { text: mark.textContent.trim(), top: r.top, visible: r.height > 0 && r.bottom > 0 };
+    })""")
+    page.locator("[data-engine-track]").scroll_into_view_if_needed()
+    page.wait_for_timeout(200)
+    sticky = page.evaluate("""() => [...document.querySelectorAll('.engine__mark')].map((mark) => {
+      const r = mark.getBoundingClientRect();
+      const header = document.querySelector('.site-header').getBoundingClientRect();
+      return { text: mark.textContent.trim(), top: r.top, headerBottom: header.bottom, covered: r.top < header.bottom - 1 };
+    })""")
+    check(4, sticky and not any(item["covered"] for item in sticky), f"clinics rail labels clear the header {sticky}")
+    page.screenshot(path=str(out / "clinics-desktop-engine.png"))
+
+    contrast_rows = page.evaluate("""() => {
+      const rows = [];
+      document.querySelectorAll('.checks__status').forEach((el) => {
+        const bg = el.closest('.account__checks') || el.parentElement;
+        rows.push({ kind: 'status', text: el.textContent.trim(), fg: getComputedStyle(el).color, bg: getComputedStyle(bg).backgroundColor, size: parseFloat(getComputedStyle(el).fontSize) });
+      });
+      document.querySelectorAll('svg text').forEach((text) => {
+        const tr = text.getBoundingClientRect();
+        document.querySelectorAll('svg rect.plate').forEach((plate) => {
+          if (plate.ownerSVGElement !== text.ownerSVGElement) return;
+          const pr = plate.getBoundingClientRect();
+          const overlap = !(tr.right < pr.left || tr.left > pr.right || tr.bottom < pr.top || tr.top > pr.bottom);
+          if (overlap) rows.push({ kind: 'plate', text: text.textContent.trim(), fg: getComputedStyle(text).fill, bg: getComputedStyle(plate).fill, size: parseFloat(getComputedStyle(text).fontSize) });
+        });
+      });
+      return rows;
+    }""")
+    weak = []
+    for row in contrast_rows:
+        fg, bg = parse_rgb(row["fg"]), parse_rgb(row["bg"])
+        need = 3.0 if row["size"] >= 24 else 4.5
+        ratio = contrast_ratio(fg, bg) if fg and bg else 0
+        row["ratio"] = round(ratio, 2)
+        if ratio < need:
+            weak.append(row)
+    check(8, contrast_rows and not weak, f"clinics contrast {weak or contrast_rows}")
+    page.locator(".account__checks").screenshot(path=str(out / "clinics-desktop-checks.png"))
+    page.locator(".account__own").screenshot(path=str(out / "clinics-desktop-sketch.png"))
+    check(3, not log["errors"], f"clinics-desktop review clean run {log['errors'][:5]}")
+    context.close()
+
+
 def desktop_3d_check(browser, origin, out):
     context, page, log = open_page(browser, "desktop")
     page.goto(origin + "/?emblem3d=test", wait_until="load")
@@ -354,6 +486,7 @@ def main():
             chrome = p.chromium.executable_path
             browser = p.chromium.launch()
             route_checks(browser, origin, out)
+            review_checks(browser, origin, out)
             reduced_checks(browser, origin, out)
             media_checks(browser, origin)
             if not args.no_3d:

@@ -7,6 +7,8 @@
   const pin = stage && stage.querySelector(".pin");
   const chamber = document.querySelector(".chamber");
   const chamberPin = chamber && chamber.querySelector(".chamber__pin");
+  const trades = document.querySelector(".trades-beats");
+  const tradesPin = trades && trades.querySelector(".trades-beats__pin");
   const toggles = document.querySelectorAll(".motion-toggle");
   const clamp = (v) => Math.min(1, Math.max(0, v));
   let paused = false, covered = false, queued = false, wanted = null;
@@ -56,13 +58,34 @@
       if (q === null) delete chamber.dataset.step;
       else chamber.dataset.step = String(Math.min(4, Math.floor(q * 4) + 1));
     }
+    if (trades && tradesPin) {
+      const q = progress(trades, tradesPin);
+      if (q === null) delete trades.dataset.step;
+      else trades.dataset.step = String(Math.min(5, Math.floor(q * 5) + 1));
+    }
+    if (stage && pin) {
+      const ink = stage.querySelector(".scene--ink");
+      const pinBox = pin.getBoundingClientRect();
+      const p = Number(stage.style.getPropertyValue("--p")) || 0;
+      const coverTop = pinBox.top + (1 - p) * pinBox.height;
+      [ink && ink.querySelector(".hero__copy"), ink && ink.querySelector(".motion-toggle")].forEach((el) => {
+        if (!el) return;
+        const hidden = p > 0 && el.getBoundingClientRect().bottom <= coverTop + 1;
+        el.toggleAttribute("inert", hidden);
+        if (hidden) el.setAttribute("aria-hidden", "true");
+        else el.removeAttribute("aria-hidden");
+      });
+    }
   }
   const queue = () => { if (!queued) { queued = true; requestAnimationFrame(frame); } };
 
   toggles.forEach((button) => button.addEventListener("click", () => {
     paused = !paused;
     root.dataset.paused = String(paused);
-    toggles.forEach((b) => b.setAttribute("aria-pressed", String(paused)));
+    toggles.forEach((b) => {
+      b.setAttribute("aria-pressed", String(paused));
+      b.textContent = paused ? "Play motion" : "Pause motion";
+    });
     syncReel();
   }));
 

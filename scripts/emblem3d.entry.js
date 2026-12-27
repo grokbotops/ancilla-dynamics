@@ -18,9 +18,10 @@ function studio(renderer) {
     mesh.lookAt(0, 0, 0);
     room.add(mesh);
   };
-  panel(STONE, 9, 3, 4, -4, 3, 3);
-  panel(STONE, 3, 1, 5, 4, 1, 2);
-  panel(LUMEN, 6, 0.5, 5, 3, 0, -4);
+  panel(STONE, 16, 4, 5, -3.2, 2.4, 3.4);
+  panel(STONE, 8, 2, 5, 3.6, 1.2, 2.4);
+  panel(LUMEN, 10, 0.7, 5, 2.6, 0.2, -3.6);
+  panel(STONE, 6, 3, 2, 0, 3.4, 2.2);
   const pmrem = new THREE.PMREMGenerator(renderer);
   const texture = pmrem.fromScene(room, 0.03).texture;
   pmrem.dispose();
@@ -38,11 +39,18 @@ export async function mount(chamber) {
   const renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true });
   renderer.setPixelRatio(fine ? Math.min(devicePixelRatio || 1, 1.5) : 1);
   renderer.toneMapping = THREE.NeutralToneMapping;
+  renderer.toneMappingExposure = 1.45;
   const scene = new THREE.Scene();
   scene.environment = studio(renderer);
-  const key = new THREE.DirectionalLight(STONE, 1.6);
-  key.position.set(-2, 2.5, 3);
+  const key = new THREE.DirectionalLight(STONE, 2.8);
+  key.position.set(-1.4, 2.2, 3.4);
   scene.add(key);
+  const fill = new THREE.DirectionalLight(STONE, 1.4);
+  fill.position.set(2.2, 0.6, 2.8);
+  scene.add(fill);
+  const rim = new THREE.DirectionalLight(LUMEN, 1.8);
+  rim.position.set(1.6, 1.4, -2.8);
+  scene.add(rim);
   const camera = new THREE.PerspectiveCamera(28, 1, 0.1, 20);
   const draco = new DRACOLoader().setDecoderPath("/assets/vendor/draco/");
   let gltf;
@@ -67,7 +75,7 @@ export async function mount(chamber) {
     if (!w || !h) return;
     renderer.setSize(w, h, false);
     camera.aspect = w / h;
-    camera.position.z = 2.4 * Math.max(1, 0.62 / camera.aspect);
+    camera.position.z = 1.85 * Math.max(1, 0.62 / camera.aspect);
     camera.updateProjectionMatrix();
     wake();
   }

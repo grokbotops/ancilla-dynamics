@@ -59,6 +59,10 @@ Default verify checks HTML structure, local and external links, 320px and 1280px
 | Homepage, clinics, and trades booking URL is exact | `scripts/verify_site.py --strict-redesign`, `scripts/verify_motion.py`, `tests/test_verify_site.py` |
 | Living reel, reduced motion, phone bar, 3D size, palette, protected hashes, Lighthouse | `scripts/verify_motion.py`, `tests/test_verify_site.py`, `.github/workflows/ci.yml` |
 | Desktop 3D stage keeps the still's height after the canvas mounts | `scripts/verify_motion.py` (`desktop 3D stage stays tall`) |
+| Stone inversion covers Ink hero copy at mid-wipe | `scripts/verify_motion.py` (`inversion p= hits stone`) |
+| Clinics beat copy stays hittable beside the engine stage | `scripts/verify_motion.py` (`clinics desktop beat copy hittable`) |
+| Clinics price numeral matches the display sentence size | `scripts/verify_motion.py` (`clinics price numeral size`) |
+| Clinics status and plate labels meet WCAG contrast | `scripts/verify_motion.py` (`clinics contrast`) |
 | `/clinics/` and `/trades/` exist, hour-free walkthrough labels, `2 to 3 business days`, homepage SMS pointer, real estate custom-build line | `scripts/verify_site.py --strict-redesign`, `tests/test_verify_site.py` |
 | Walkthrough beat labels stay on one line at 320px, 375px, and 1280px. Consecutive `/trades/` paragraphs keep a visible vertical gap | `scripts/verify_site.py` (`layout`), `tests/test_verify_site.py`, `.github/workflows/ci.yml` |
 | 60-30-10 color use, Humble and remote support, GHL plus signed BAA wording, client-example permission | `AGENTS.md` judgment. Klaus review. |
