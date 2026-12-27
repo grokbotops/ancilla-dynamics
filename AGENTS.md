@@ -42,7 +42,7 @@ The redesigned site contains these public files.
 - `privacy/index.html`
 - `terms/index.html`
 
-Default verify checks HTML structure, local and external links, 320px and 1280px overflow, banned AI copy, legal-prohibited phrases, and protected-file presence. The booking URL is checked whenever it appears. It is required only with `--require-booking-link` or `--strict-redesign`. Overflow allows 8px of slack so GitHub-hosted Chromium font metrics on the legacy terms page do not fail a 4px difference. A real overflow, such as an 800px block at 320px, still fails.
+Default verify checks HTML structure, local and external links, 320px and 1280px overflow, walkthrough beat-label wrapping, trades paragraph spacing, banned AI copy, legal-prohibited phrases, and protected-file presence. The booking URL is checked whenever it appears. It is required only with `--require-booking-link` or `--strict-redesign`. Overflow allows 8px of slack so GitHub-hosted Chromium font metrics on the legacy terms page do not fail a 4px difference. A real overflow, such as an 800px block at 320px, still fails.
 
 ## Rule-to-enforcer table
 
@@ -57,6 +57,7 @@ Default verify checks HTML structure, local and external links, 320px and 1280px
 | `.nojekyll`, `CNAME`, `privacy/index.html`, and `terms/index.html` stay present. HTML legal pages and `CNAME` stay non-empty | `scripts/verify_site.py` (`protected`), `tests/test_verify_site.py`, `.github/workflows/ci.yml` |
 | Redesign uses Archivo, IBM Plex Mono, and the locked palette | `scripts/verify_site.py --strict-redesign` |
 | `/clinics/` and `/trades/` exist, hour-free walkthrough labels, `2 to 3 business days`, homepage SMS pointer, real estate custom-build line | `scripts/verify_site.py --strict-redesign`, `tests/test_verify_site.py` |
+| Walkthrough beat labels stay on one line at 320px, 375px, and 1280px. Consecutive `/trades/` paragraphs keep a visible vertical gap | `scripts/verify_site.py` (`layout`), `tests/test_verify_site.py`, `.github/workflows/ci.yml` |
 | 60-30-10 color use, Humble and remote support, GHL plus signed BAA wording, client-example permission | `AGENTS.md` judgment. Klaus review. |
 | Every PR runs the verify script with proof before review | `.cursor/skills/verify-site/SKILL.md`, `.github/workflows/ci.yml` |
 | Repeat mistakes become automated checks | `/correct` process in this file. New checks land in `scripts/verify_site.py` and `tests/test_verify_site.py` |

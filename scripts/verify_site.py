@@ -45,7 +45,10 @@ PROTECTED_NONEMPTY = ("CNAME", "privacy/index.html", "terms/index.html")
 PROTECTED_PRESENT = (".nojekyll",)
 SKIP_DIR_NAMES = {".git", ".cursor", ".github", "tests", "scripts", "__pycache__"}
 VIEWPORTS = ((320, 800), (1280, 800))
+LABEL_VIEWPORTS = ((320, 800), (375, 800), (1280, 800))
 OVERFLOW_SLACK_PX = 8
+BEAT_LABELS = ("Request", "Page", "Follow-up", "Calendar")
+MIN_PARAGRAPH_GAP_PX = 8
 BRAND_FONTS = ("Archivo", "IBM Plex Mono")
 BRAND_COLORS = ("#0B0F14", "#1B2229", "#E8E2D6", "#7EB8C9")
 
@@ -669,6 +672,144 @@ def check_overflow(root: Path, pages: list[PageDoc], opts: Options) -> list[Find
     return findings
 
 
+_LABEL_LAYOUT_JS = """() => {
+  const labels = [...document.querySelectorAll('.engine__hour, .engine__mark')];
+  return labels.flatMap((el) => {
+    const style = getComputedStyle(el);
+    if (style.display === 'none' || style.visibility === 'hidden' || el.getClientRects().length === 0) {
+      return [];
+    }
+    const range = document.createRange();
+    range.selectNodeContents(el);
+    const rects = [...range.getClientRects()].filter((rect) => rect.width > 0 && rect.height > 0);
+    return [{
+      text: (el.textContent || '').trim(),
+      className: el.className,
+      lineCount: rects.length,
+      scrollWidth: el.scrollWidth,
+      clientWidth: el.clientWidth
+    }];
+  });
+}"""
+
+_PARAGRAPH_GAP_JS = """() => {
+  const pairs = [];
+  for (const paragraph of document.querySelectorAll('main p')) {
+    const next = paragraph.nextElementSibling;
+    if (!next || next.tagName !== 'P') continue;
+    const first = paragraph.getBoundingClientRect();
+    const second = next.getBoundingClientRect();
+    pairs.push({
+      first: (paragraph.textContent || '').trim().slice(0, 48),
+      second: (next.textContent || '').trim().slice(0, 48),
+      gap: second.top - first.bottom
+    });
+  }
+  return pairs;
+}"""
+
+
+def check_layout(root: Path, pages: list[PageDoc], opts: Options) -> list[Finding]:
+    if opts.skip_browser:
+        return []
+    findings: list[Finding] = []
+    try:
+        from playwright.sync_api import sync_playwright
+    except ImportError:
+        return [Finding("layout", ".", "playwright is not installed")]
+
+    by_rel = {page.rel for page in pages}
+    port = _free_port()
+    server = _serve(root, port)
+    try:
+        with sync_playwright() as playwright:
+            browser = playwright.chromium.launch(headless=True)
+            try:
+                if "clinics/index.html" in by_rel:
+                    url = _page_url(port, "clinics/index.html")
+                    for width, height in LABEL_VIEWPORTS:
+                        context = browser.new_context(viewport={"width": width, "height": height})
+                        page = context.new_page()
+                        try:
+                            page.goto(url, wait_until="load", timeout=15000)
+                            page.evaluate("async () => { await document.fonts.ready; }")
+                            labels = page.evaluate(_LABEL_LAYOUT_JS)
+                        except Exception as exc:
+                            findings.append(
+                                Finding("layout", "clinics/index.html", f"{width}x{height} label check failed: {exc}")
+                            )
+                            context.close()
+                            continue
+                        found = {item["text"] for item in labels}
+                        for expected in BEAT_LABELS:
+                            if expected not in found:
+                                findings.append(
+                                    Finding(
+                                        "layout",
+                                        "clinics/index.html",
+                                        f"{width}x{height} missing visible beat label {expected}",
+                                    )
+                                )
+                        for item in labels:
+                            text = item["text"]
+                            if item["lineCount"] != 1:
+                                findings.append(
+                                    Finding(
+                                        "layout",
+                                        "clinics/index.html",
+                                        f"{width}x{height} beat label {text!r} wraps onto {item['lineCount']} lines",
+                                    )
+                                )
+                            if item["scrollWidth"] > item["clientWidth"] + 1:
+                                findings.append(
+                                    Finding(
+                                        "layout",
+                                        "clinics/index.html",
+                                        f"{width}x{height} beat label {text!r} overflows its box",
+                                    )
+                                )
+                        context.close()
+                if "trades/index.html" in by_rel:
+                    url = _page_url(port, "trades/index.html")
+                    for width, height in VIEWPORTS:
+                        context = browser.new_context(viewport={"width": width, "height": height})
+                        page = context.new_page()
+                        try:
+                            page.goto(url, wait_until="load", timeout=15000)
+                            page.evaluate("async () => { await document.fonts.ready; }")
+                            pairs = page.evaluate(_PARAGRAPH_GAP_JS)
+                        except Exception as exc:
+                            findings.append(
+                                Finding("layout", "trades/index.html", f"{width}x{height} paragraph check failed: {exc}")
+                            )
+                            context.close()
+                            continue
+                        if not pairs:
+                            findings.append(
+                                Finding(
+                                    "layout",
+                                    "trades/index.html",
+                                    f"{width}x{height} found no consecutive paragraphs to measure",
+                                )
+                            )
+                        for pair in pairs:
+                            if pair["gap"] < MIN_PARAGRAPH_GAP_PX:
+                                findings.append(
+                                    Finding(
+                                        "layout",
+                                        "trades/index.html",
+                                        f"{width}x{height} consecutive paragraphs have {pair['gap']:.1f}px gap",
+                                    )
+                                )
+                        context.close()
+            finally:
+                browser.close()
+    finally:
+        server.shutdown()
+        server.server_close()
+    return findings
+
+
 CHECKS: dict[str, Callable[[Path, list[PageDoc], Options], list[Finding]]] = {
     "protected": check_protected,
     "html": check_html_structure,
@@ -677,6 +818,7 @@ CHECKS: dict[str, Callable[[Path, list[PageDoc], Options], list[Finding]]] = {
     "legal": check_legal,
     "redesign": check_redesign,
     "overflow": check_overflow,
+    "layout": check_layout,
 }
 
 

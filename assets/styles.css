@@ -153,6 +153,13 @@ h3 {
   font-variant-numeric: tabular-nums;
   font-weight: 400;
 }
+.engine__hour,
+.engine__mark {
+  overflow-wrap: normal;
+  word-break: keep-all;
+  hyphens: none;
+  white-space: nowrap;
+}
 
 .wrap {
   width: min(100% - 2 * var(--margin), var(--container));
@@ -499,7 +506,7 @@ a { color: inherit; }
 .engine__stage { background: var(--ink); }
 .engine__art { display: block; width: 100%; height: auto; }
 .engine__beats { display: grid; gap: var(--space-8); margin: var(--space-8) 0 0; padding: 0; list-style: none; }
-.engine__copy { display: grid; grid-template-columns: 4.5rem minmax(0, 1fr); column-gap: var(--space-4); }
+.engine__copy { display: grid; grid-template-columns: 6.5rem minmax(0, 1fr); column-gap: var(--space-4); }
 .engine__copy > :not(.engine__hour) { grid-column: 2; }
 .engine__copy > .engine__note {
   grid-column: 1 / -1;
@@ -532,6 +539,7 @@ a { color: inherit; }
 .trades-section p, .trades-section li { max-width: 68ch; }
 .trades-section ul { margin: var(--space-4) 0 0; padding-left: 1.2rem; }
 .trades-section li { margin: 0.35rem 0; }
+.trades-copy p + p { margin-top: var(--space-4); }
 .founding-card {
   background: var(--gunmetal);
   padding: var(--plate-pad);

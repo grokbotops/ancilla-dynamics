@@ -41,7 +41,7 @@ This confirms the protected files exist and the HTML and links parse. If Playwri
 
 ## Drive
 
-Default proof command, including the 320px and 1280px overflow check:
+Default proof command, including the 320px and 1280px overflow check, walkthrough beat-label wrapping, and trades paragraph spacing:
 
 ```bash
 python3 scripts/verify_site.py
@@ -72,6 +72,8 @@ Keep the command, stdout, stderr, and exit code. A pass prints `PASS` and the ch
 For a layout change, also capture Chromium screenshots at 320x800 and 1280x800 for `/`, `/clinics/`, and `/trades/`.
 
 Do not treat a successful HTML parse as overflow proof. Overflow proof is the Playwright check. The check allows 8px of slack for hosted-Chromium font metrics. An 800px-wide block at 320px still fails.
+
+The layout check fails when a walkthrough beat label wraps onto more than one line, or when consecutive `/trades/` paragraphs have less than 8px of vertical gap.
 
 ## Cleanup
 
