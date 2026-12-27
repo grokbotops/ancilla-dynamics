@@ -75,7 +75,7 @@ export async function mount(chamber) {
     if (!w || !h) return;
     renderer.setSize(w, h, false);
     camera.aspect = w / h;
-    camera.position.z = 1.85 * Math.max(1, 0.62 / camera.aspect);
+    camera.position.z = 2.35 * Math.max(1, 0.62 / camera.aspect);
     camera.updateProjectionMatrix();
     wake();
   }

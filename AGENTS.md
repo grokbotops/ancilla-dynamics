@@ -63,6 +63,10 @@ Default verify checks HTML structure, local and external links, 320px and 1280px
 | Clinics beat copy stays hittable beside the engine stage | `scripts/verify_motion.py` (`clinics desktop beat copy hittable`) |
 | Clinics price numeral matches the display sentence size | `scripts/verify_motion.py` (`clinics price numeral size`) |
 | Clinics status and plate labels meet WCAG contrast | `scripts/verify_motion.py` (`clinics contrast`) |
+| Trades emblem keeps its aspect ratio and stays inside the section | `scripts/verify_motion.py` (`trades-WxH emblem aspect`) |
+| Portrait tablet hero text does not overlap the emblem plate | `scripts/verify_motion.py` (`home-1024x1366`) |
+| Covered Ink hero controls are inert, visible ones stay active | `scripts/verify_motion.py` (`home-desktop inert`) |
+| Desktop 3D tail keeps margin above the canvas bottom | `scripts/verify_motion.py` (`desktop 3D tail margin`) |
 | `/clinics/` and `/trades/` exist, hour-free walkthrough labels, `2 to 3 business days`, homepage SMS pointer, real estate custom-build line | `scripts/verify_site.py --strict-redesign`, `tests/test_verify_site.py` |
 | Walkthrough beat labels stay on one line at 320px, 375px, and 1280px. Consecutive `/trades/` paragraphs keep a visible vertical gap | `scripts/verify_site.py` (`layout`), `tests/test_verify_site.py`, `.github/workflows/ci.yml` |
 | 60-30-10 color use, Humble and remote support, GHL plus signed BAA wording, client-example permission | `AGENTS.md` judgment. Klaus review. |

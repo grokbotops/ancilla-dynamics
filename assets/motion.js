@@ -70,7 +70,7 @@
       const coverTop = pinBox.top + (1 - p) * pinBox.height;
       [ink && ink.querySelector(".hero__copy"), ink && ink.querySelector(".motion-toggle")].forEach((el) => {
         if (!el) return;
-        const hidden = p > 0 && el.getBoundingClientRect().bottom <= coverTop + 1;
+        const hidden = p > 0 && el.getBoundingClientRect().top >= coverTop - 1;
         el.toggleAttribute("inert", hidden);
         if (hidden) el.setAttribute("aria-hidden", "true");
         else el.removeAttribute("aria-hidden");

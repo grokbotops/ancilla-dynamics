@@ -99,7 +99,7 @@ body {
   font-size: var(--text-body);
 }
 
-img, svg, video { max-width: 100%; display: block; }
+img, svg, video { max-width: 100%; height: auto; display: block; }
 
 h1, h2, h3, p, li, dd, dt { overflow-wrap: break-word; min-width: 0; }
 h1, h2, h3 { text-wrap: balance; margin: 0; }
@@ -305,6 +305,7 @@ footer, .site-footer {
   aspect-ratio: 4 / 5;
   transform: translateX(-50%);
 }
+.trades-beats__art { width: min(100%, 220px); height: auto; margin: 32px auto 0; }
 .reel { position: absolute; }
 .reel__still, .reel__video {
   position: absolute;
@@ -493,6 +494,7 @@ svg title, svg desc { fill: inherit; }
 .deliverables { list-style: none; margin: 0; padding: 0; }
 .deliverables li { padding-block: 16px; border-top: 1px solid var(--line-stone); }
 .account { background: var(--stone); color: var(--ink); }
+.account__intro { display: grid; gap: 16px; margin-bottom: 24px; }
 .account .muted, .account__intro .lead, .names dt, .names dd { color: var(--ink-soft); }
 .checks__status { color: var(--stone-dim); }
 .names__new dd { color: var(--ink); }
@@ -563,7 +565,7 @@ svg title, svg desc { fill: inherit; }
     top: calc(var(--header) + 8px);
     left: auto;
     right: 24px;
-    height: calc(100svh - var(--header) - 24px);
+    height: min(calc(100svh - var(--header) - var(--header) - 40px), 46vw);
     transform: none;
   }
   .hero__copy, .scene--stone .lead {
@@ -585,7 +587,7 @@ svg title, svg desc { fill: inherit; }
   .opening { grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); }
   .chamber__layout { display: grid; grid-template-columns: minmax(0, 6fr) minmax(0, 5fr); gap: 40px; align-items: center; min-height: 100svh; }
   .trades-beats__pin { grid-template-columns: minmax(0, 6fr) minmax(0, 5fr); gap: 40px; align-items: center; }
-  .trades-beats__art { width: min(100%, 360px); height: auto; justify-self: end; }
+  .trades-beats__art { width: min(100%, 360px); height: auto; margin: 0; justify-self: end; }
   .engine__labels, .engine__account-label { display: block; }
   .engine__copy > .engine__note { grid-column: 2; }
 }

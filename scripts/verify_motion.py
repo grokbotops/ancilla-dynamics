@@ -441,9 +441,144 @@ def desktop_3d_check(browser, origin, out):
         check(7, info["dpr"] <= 1.51 and info["pointer"] == "none" and info["touch"] == "pan-y", f"desktop canvas {info}")
         check(7, info["hostH"] >= 400 and info["canvasH"] >= 400, f"desktop 3D stage stays tall {info}")
         page.screenshot(path=str(out / "home-desktop-3d.png"))
+        canvas_path = out / "home-desktop-3d-canvas.png"
+        page.locator(".chamber canvas").screenshot(path=str(canvas_path))
+        canvas = Image.open(canvas_path).convert("RGB")
+        lit_rows = []
+        for y in range(canvas.height):
+            if any(sum(abs(canvas.getpixel((x, y))[i] - INK[i]) for i in range(3)) > 18 for x in range(canvas.width)):
+                lit_rows.append(y)
+        margin = canvas.height - 1 - lit_rows[-1] if lit_rows else 0
+        check(7, bool(lit_rows) and margin >= 8, f"desktop 3D tail margin {margin}px on {canvas.height}px canvas")
     except Exception as error:
         check(7, False, f"desktop 3D went live: {error}")
     check(3, not log["errors"], f"desktop 3D clean run {log['errors'][:5]}")
+    context.close()
+
+
+def open_viewport(browser, width, height, motion="no-preference"):
+    context = browser.new_context(viewport={"width": width, "height": height}, reduced_motion=motion)
+    page = context.new_page()
+    log = {"errors": []}
+    page.on("pageerror", lambda e: log["errors"].append(f"pageerror: {e}"))
+    page.on("console", lambda m: log["errors"].append(f"console: {m.text}") if m.type == "error" else None)
+    return context, page, log
+
+
+def r3_checks(browser, origin, out):
+    for motion in ("no-preference", "reduce"):
+        for width, height in ((320, 700), (390, 844), (768, 1024), (899, 900)):
+            label = f"trades-{width}x{height}-{motion}"
+            context, page, log = open_viewport(browser, width, height, motion)
+            page.goto(origin + "/trades/", wait_until="load")
+            page.wait_for_timeout(500)
+            info = page.evaluate("""() => {
+              const img = document.querySelector('.trades-beats__art');
+              const section = document.querySelector('.trades-beats');
+              const recent = document.querySelector('#recent-work');
+              const ir = img.getBoundingClientRect(), sr = section.getBoundingClientRect();
+              const spill = [...section.querySelectorAll('*')].filter((el) => el.getBoundingClientRect().bottom > sr.bottom + 1)
+                .map((el) => el.className || el.tagName);
+              return {
+                ratio: ir.height ? ir.width / ir.height : 0,
+                natural: img.naturalHeight ? img.naturalWidth / img.naturalHeight : 0,
+                spill,
+                sectionBottom: sr.bottom,
+                recentTop: recent.getBoundingClientRect().top,
+                imgBottom: ir.bottom
+              };
+            }""")
+            ratio_ok = info["natural"] and abs(info["ratio"] - info["natural"]) / info["natural"] <= 0.02
+            contained = not info["spill"] and info["imgBottom"] <= info["sectionBottom"] + 1 and info["sectionBottom"] <= info["recentTop"] + 1
+            check(4, ratio_ok, f"{label} emblem aspect {info['ratio']:.3f} vs {info['natural']:.3f}")
+            check(4, contained, f"{label} section holds its children {info}")
+            page.locator(".trades-beats").scroll_into_view_if_needed()
+            page.screenshot(path=str(out / f"{label}.png"))
+            check(3, not log["errors"], f"{label} clean run {log['errors'][:5]}")
+            context.close()
+
+    context, page, log = open_viewport(browser, 1024, 1366)
+    page.goto(origin + "/", wait_until="load")
+    page.wait_for_timeout(700)
+    for state in ("hero", "wipe"):
+        if state == "wipe":
+            page.evaluate("""() => {
+              const stage = document.querySelector('.stage');
+              const pin = document.querySelector('.pin');
+              const travel = Math.max(1, stage.offsetHeight - pin.offsetHeight);
+              window.scrollTo(0, stage.offsetTop + (0.15 + 0.55 * 0.6) * travel);
+            }""")
+            page.wait_for_timeout(300)
+        hit = page.evaluate("""() => {
+          const plate = document.querySelector('.scene--ink .plate').getBoundingClientRect();
+          const stone = document.querySelector('.scene--stone .plate').getBoundingClientRect();
+          const h1 = document.querySelector('.scene--ink h1').getBoundingClientRect();
+          const lead = document.querySelector('.scene--stone .lead').getBoundingClientRect();
+          const overlap = (a, b) => !(a.right <= b.left || a.left >= b.right || a.bottom <= b.top || a.top >= b.bottom);
+          return {
+            p: document.querySelector('.stage').style.getPropertyValue('--p'),
+            h1: overlap(plate, h1),
+            lead: overlap(stone, lead),
+            plate: { t: plate.top, b: plate.bottom, l: plate.left, r: plate.right },
+            h1box: { t: h1.top, b: h1.bottom, l: h1.left, r: h1.right },
+            leadbox: { t: lead.top, b: lead.bottom, l: lead.left, r: lead.right }
+          };
+        }""")
+        check(4, not hit["h1"] and not hit["lead"], f"home-1024x1366 {state} text clears the emblem {hit}")
+        page.screenshot(path=str(out / f"home-1024x1366-{state}.png"))
+    check(3, not log["errors"], f"home-1024x1366 clean run {log['errors'][:5]}")
+    context.close()
+
+    context, page, log = open_page(browser, "desktop")
+    page.goto(origin + "/", wait_until="load")
+    page.wait_for_timeout(700)
+    tail = page.evaluate("""() => {
+      const plate = document.querySelector('.scene--ink .plate').getBoundingClientRect();
+      return { bottom: plate.bottom, viewport: innerHeight, gap: innerHeight - plate.bottom };
+    }""")
+    check(4, tail["gap"] >= 16, f"home-desktop hero tail breathing room {tail}")
+    for target in (0, 0.2, 0.3, 0.4, 1):
+        page.evaluate("""(want) => {
+          const stage = document.querySelector('.stage');
+          const pin = document.querySelector('.pin');
+          const travel = Math.max(1, stage.offsetHeight - pin.offsetHeight);
+          const t = want <= 0 ? 0 : want >= 1 ? 1 : 0.15 + want * 0.6;
+          window.scrollTo(0, stage.offsetTop + t * travel);
+        }""", target)
+        page.wait_for_timeout(250)
+        state = page.evaluate("""() => {
+          const stage = document.querySelector('.stage');
+          const pin = document.querySelector('.pin').getBoundingClientRect();
+          const p = Number(stage.style.getPropertyValue('--p')) || 0;
+          const cover = pin.top + (1 - p) * pin.height;
+          return ['.scene--ink .hero__copy', '.scene--ink .motion-toggle'].map((sel) => {
+            const el = document.querySelector(sel);
+            const r = el.getBoundingClientRect();
+            const shown = getComputedStyle(el).display !== 'none' && r.height > 0;
+            return {
+              sel, p, shown, inert: el.hasAttribute('inert'),
+              above: shown && r.bottom <= cover + 1,
+              covered: shown && r.top >= cover - 1
+            };
+          });
+        }""")
+        bad = [row for row in state if row["shown"] and (
+            (row["p"] == 0 and row["inert"]) or
+            (row["above"] and row["inert"]) or
+            ((row["covered"] or row["p"] >= 0.999) and not row["inert"])
+        )]
+        check(4, not bad, f"home-desktop inert at p={target} {bad or state}")
+    page.evaluate("window.scrollTo(0, 0)")
+    page.wait_for_timeout(250)
+    toggle = page.locator(".motion-toggle").first
+    before = {"label": toggle.inner_text(), "pressed": toggle.get_attribute("aria-pressed")}
+    toggle.click()
+    paused = {"label": toggle.inner_text(), "pressed": toggle.get_attribute("aria-pressed")}
+    toggle.click()
+    resumed = {"label": toggle.inner_text(), "pressed": toggle.get_attribute("aria-pressed")}
+    check(4, before == {"label": "Pause motion", "pressed": "false"} and paused == {"label": "Play motion", "pressed": "true"} and resumed == {"label": "Pause motion", "pressed": "false"},
+          f"home-desktop pause toggle {before} {paused} {resumed}")
+    check(3, not log["errors"], f"home-desktop r3 clean run {log['errors'][:5]}")
     context.close()
 
 
@@ -487,6 +622,7 @@ def main():
             browser = p.chromium.launch()
             route_checks(browser, origin, out)
             review_checks(browser, origin, out)
+            r3_checks(browser, origin, out)
             reduced_checks(browser, origin, out)
             media_checks(browser, origin)
             if not args.no_3d:
