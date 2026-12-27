@@ -7,8 +7,11 @@
   <title>For trades: Ancilla Dynamics</title>
   <link rel="canonical" href="https://ancilladynamics.com/trades/">
   <link rel="icon" href="data:,">
+  <script>document.documentElement.classList.add('js')</script>
   <link rel="preload" href="/assets/fonts/archivo-latin-var.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" as="image" type="image/webp" href="/assets/emblem/ancilla-emblem-alpha.webp">
   <link rel="stylesheet" href="/assets/styles.css">
+  <script defer src="/assets/motion.js" onerror="document.documentElement.classList.remove('js')"></script>
 </head>
 <body>
   <a class="skip" href="#main">Skip to main content</a>
@@ -19,16 +22,38 @@
         <a href="/">Home</a>
         <a href="/clinics/">Clinics</a>
         <a href="#contact">Contact</a>
+        <a class="header-book" href="https://calendar.app.google/orfJh9ZgSDmi8wMP6">Book a call</a>
       </nav>
     </div>
   </header>
   <main id="main" tabindex="-1">
-    <section class="trades-hero wrap">
-      <h1>For trades</h1>
-      <p class="lead hero__sub">If you run a trade shop, our AI front desk answers your business line, takes messages, and books callbacks for your team.</p>
+    <section class="opening opening--ink">
+      <div>
+        <p class="label">HVAC Front Desk</p>
+        <h1>For trades</h1>
+        <p class="lead">If you run a trade shop, our AI front desk answers your business line, takes messages, and books callbacks for your team.</p>
+        <p class="status-line">Our text program is planned and not active yet. Read the details. <a href="#text-program-heading">Front Desk Alerts</a></p>
+      </div>
+      <div class="slab">
+        <img class="opening__art" src="/assets/emblem/ancilla-emblem-alpha.webp" width="1024" height="1280" alt="Ancilla Dynamics emblem">
+      </div>
     </section>
 
-    <section class="trades-section" id="recent-work" aria-labelledby="recent-work-heading">
+    <section class="trades-beats ground-ink" aria-labelledby="call-sequence-heading">
+      <div class="trades-beats__pin wrap">
+        <h2 id="call-sequence-heading">How a call moves</h2>
+        <ol class="beats" role="list">
+          <li class="beat">A call comes in.</li>
+          <li class="beat">The front desk answers.</li>
+          <li class="beat">It takes the message.</li>
+          <li class="beat">It books a callback.</li>
+          <li class="beat">The owner gets an email summary.</li>
+        </ol>
+        <p class="sample">Illustration, sample data</p>
+      </div>
+    </section>
+
+    <section class="trades-section ground-stone" id="recent-work" aria-labelledby="recent-work-heading">
       <div class="wrap trades-section__grid">
         <h2 id="recent-work-heading">Recent work</h2>
         <div class="trades-copy">
@@ -45,7 +70,7 @@
       </div>
     </section>
 
-    <section class="trades-section" id="founding-offer" aria-labelledby="founding-offer-heading">
+    <section class="trades-section ground-stone" id="founding-offer" aria-labelledby="founding-offer-heading">
       <div class="wrap trades-section__grid">
         <h2 id="founding-offer-heading">Founding client offer</h2>
         <div class="trades-copy founding-card">
@@ -66,7 +91,7 @@
       </div>
     </section>
 
-    <section class="trades-section" id="text-program" aria-labelledby="text-program-heading">
+    <section class="trades-section ground-stone" id="text-program" aria-labelledby="text-program-heading">
       <div class="wrap trades-section__grid">
         <h2 id="text-program-heading">Front Desk Alerts text program</h2>
         <div class="trades-copy">
@@ -88,7 +113,7 @@
       </div>
     </section>
 
-    <section class="trades-section" id="what-we-built" aria-labelledby="what-we-built-heading">
+    <section class="trades-section ground-gunmetal" id="what-we-built" aria-labelledby="what-we-built-heading">
       <div class="wrap trades-section__grid">
         <h2 id="what-we-built-heading">What we've built</h2>
         <div class="trades-copy">
@@ -115,11 +140,12 @@
       </div>
     </section>
 
-    <section class="trades-section" id="contact" aria-labelledby="contact-heading">
+    <section class="trades-section ground-ink" id="contact" aria-labelledby="contact-heading">
       <div class="wrap trades-section__grid">
         <h2 id="contact-heading">Contact</h2>
         <div class="trades-copy">
           <p>Email: <a href="mailto:contact@ancilladynamics.com">contact@ancilladynamics.com</a></p>
+          <p><a class="button" href="https://calendar.app.google/orfJh9ZgSDmi8wMP6">Book a call</a></p>
         </div>
       </div>
     </section>
@@ -133,5 +159,10 @@
       </nav>
     </div>
   </footer>
+  <nav class="bar" aria-label="Phone">
+    <a href="/clinics/">Clinics</a>
+    <a href="/trades/" aria-current="page">Trades</a>
+    <a class="bar__book" href="https://calendar.app.google/orfJh9ZgSDmi8wMP6">Book a call</a>
+  </nav>
 </body>
 </html>

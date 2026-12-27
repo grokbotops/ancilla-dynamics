@@ -29,4 +29,4 @@ Preconditions:
 
 - Chrome requests `/favicon.ico`. The verify script ignores that 404.
 - Hash links such as `#how-we-work` are in-page links, not files.
-- The homepage keeps email contact. The booking URL lives on `/clinics/`.
+- The homepage keeps email contact and the exact booking URL `https://calendar.app.google/orfJh9ZgSDmi8wMP6`.

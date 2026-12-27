@@ -502,8 +502,8 @@ def check_redesign(root: Path, pages: list[PageDoc], opts: Options) -> list[Find
         for needle in required_home:
             if needle not in index.raw:
                 findings.append(Finding("redesign", "index.html", f"missing locked homepage string: {needle}"))
-        if "calendar.app.google" in index.raw:
-            findings.append(Finding("redesign", "index.html", "homepage must keep booking off the front door"))
+        if BOOKING_URL not in index.raw:
+            findings.append(Finding("redesign", "index.html", f"missing booking link {BOOKING_URL}"))
     if clinics is not None:
         required_clinics = (
             BOOKING_URL,
@@ -538,6 +538,8 @@ def check_redesign(root: Path, pages: list[PageDoc], opts: Options) -> list[Find
             findings.append(Finding("redesign", "trades/index.html", "missing #text-program-heading anchor"))
         if "855-912-9499" not in trades.raw:
             findings.append(Finding("redesign", "trades/index.html", "missing Front Desk Alerts phone disclosure"))
+        if BOOKING_URL not in trades.raw:
+            findings.append(Finding("redesign", "trades/index.html", f"missing booking link {BOOKING_URL}"))
     served = " ".join(page.raw for page in pages)
     for banned in ("Serenadi", "Serena", "48 to 72 business hours"):
         if banned.lower() in served.lower():

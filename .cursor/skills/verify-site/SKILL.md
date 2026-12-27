@@ -45,13 +45,15 @@ Default proof command, including the 320px and 1280px overflow check, walkthroug
 
 ```bash
 python3 scripts/verify_site.py
+python3 scripts/verify_motion.py --out artifacts/verify
+python3 scripts/verify_motion.py --static-only --out artifacts/verify-static
 ```
 
 Useful flags:
 
 - `--root PATH` points at a fixture or another checkout.
 - `--require-booking-link` fails unless `https://calendar.app.google/orfJh9ZgSDmi8wMP6` is present.
-- `--strict-redesign` requires that booking link plus Archivo, IBM Plex Mono, the locked palette, `/clinics/`, `/trades/`, and the locked redesign strings.
+- `--strict-redesign` requires the exact booking link on `/`, `/clinics/`, and `/trades/`, plus Archivo, IBM Plex Mono, the locked palette, `/clinics/`, `/trades/`, and the locked redesign strings.
 - `--check-external` live-checks external URLs. Offline network errors warn and do not fail.
 - `--skip-browser` is for fast unit work only.
 
