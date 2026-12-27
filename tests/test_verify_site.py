@@ -8,6 +8,7 @@ import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
 SCRIPT = ROOT / "scripts" / "verify_site.py"
+MOTION = ROOT / "scripts" / "verify_motion.py"
 
 CLEAN_INDEX = """<!DOCTYPE html>
 <html lang="en">
@@ -117,6 +118,8 @@ def test_clinics_and_trades_pages_exist() -> None:
     trades = (ROOT / "trades" / "index.html").read_text(encoding="utf-8")
     home = (ROOT / "index.html").read_text(encoding="utf-8")
     assert "https://calendar.app.google/orfJh9ZgSDmi8wMP6" in clinics
+    assert "https://calendar.app.google/orfJh9ZgSDmi8wMP6" in home
+    assert "https://calendar.app.google/orfJh9ZgSDmi8wMP6" in trades
     assert 'id="text-program-heading"' in trades
     assert 'href="/trades/#text-program-heading"' in home
     assert "2 to 3 business days" in clinics
@@ -316,6 +319,108 @@ def test_booking_link_accepted_when_present(tmp_path: Path) -> None:
     (tmp_path / "index.html").write_text(html, encoding="utf-8")
     result = run_verify(tmp_path, "--skip-browser", "--require-booking-link")
     assert result.returncode == 0, result.stdout + result.stderr
+
+
+def _copy_live_site(dest: Path) -> Path:
+    import shutil
+    for rel in (
+        "index.html",
+        "404.html",
+        "CNAME",
+        ".nojekyll",
+        "clinics/index.html",
+        "trades/index.html",
+        "privacy/index.html",
+        "terms/index.html",
+        "assets/styles.css",
+        "assets/motion.js",
+    ):
+        target = dest / rel
+        target.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(ROOT / rel, target)
+    fonts = dest / "assets" / "fonts"
+    fonts.mkdir(parents=True, exist_ok=True)
+    for font in (ROOT / "assets" / "fonts").iterdir():
+        if font.is_file():
+            shutil.copy2(font, fonts / font.name)
+    emblem = dest / "assets" / "emblem"
+    if (ROOT / "assets" / "emblem").is_dir():
+        shutil.copytree(ROOT / "assets" / "emblem", emblem, dirs_exist_ok=True)
+    vendor = ROOT / "assets" / "vendor"
+    if vendor.is_dir():
+        shutil.copytree(vendor, dest / "assets" / "vendor", dirs_exist_ok=True)
+    return dest
+
+
+def test_strict_redesign_requires_homepage_booking(tmp_path: Path) -> None:
+    _copy_live_site(tmp_path)
+    home = (tmp_path / "index.html").read_text(encoding="utf-8")
+    (tmp_path / "index.html").write_text(
+        home.replace("https://calendar.app.google/orfJh9ZgSDmi8wMP6", "https://example.com/book"),
+        encoding="utf-8",
+    )
+    result = run_verify(tmp_path, "--strict-redesign", "--skip-browser")
+    assert result.returncode == 1
+    assert "missing booking link" in result.stdout
+
+
+def test_strict_redesign_requires_trades_booking(tmp_path: Path) -> None:
+    _copy_live_site(tmp_path)
+    trades = (tmp_path / "trades" / "index.html").read_text(encoding="utf-8")
+    (tmp_path / "trades" / "index.html").write_text(
+        trades.replace("https://calendar.app.google/orfJh9ZgSDmi8wMP6", "https://example.com/book"),
+        encoding="utf-8",
+    )
+    result = run_verify(tmp_path, "--strict-redesign", "--skip-browser")
+    assert result.returncode == 1
+    assert "missing booking link" in result.stdout
+
+
+def run_motion(root: Path, *extra: str) -> subprocess.CompletedProcess[str]:
+    return subprocess.run(
+        [sys.executable, str(MOTION), "--root", str(root), "--static-only", "--out", str(root / "motion-out"), *extra],
+        cwd=root,
+        check=False,
+        capture_output=True,
+        text=True,
+    )
+
+
+def test_verify_motion_static_passes_on_live_site(tmp_path: Path) -> None:
+    result = subprocess.run(
+        [sys.executable, str(MOTION), "--root", str(ROOT), "--static-only", "--out", str(tmp_path)],
+        cwd=ROOT,
+        check=False,
+        capture_output=True,
+        text=True,
+    )
+    assert result.returncode == 0, result.stdout + result.stderr
+    assert "0 failures" in result.stdout
+
+
+def test_verify_motion_fails_when_glb_is_missing(tmp_path: Path) -> None:
+    _copy_live_site(tmp_path)
+    (tmp_path / "assets" / "emblem" / "ancilla-emblem-h35.glb").unlink()
+    result = run_motion(tmp_path)
+    assert result.returncode == 1
+    assert "GLB is missing" in result.stdout
+
+
+def test_verify_motion_fails_on_off_palette_css(tmp_path: Path) -> None:
+    _copy_live_site(tmp_path)
+    css = (tmp_path / "assets" / "styles.css").read_text(encoding="utf-8")
+    (tmp_path / "assets" / "styles.css").write_text(css + "\nbody { color: #ff8800; }\n", encoding="utf-8")
+    result = run_motion(tmp_path)
+    assert result.returncode == 1
+    assert "off-palette values in CSS" in result.stdout
+
+
+def test_verify_motion_fails_when_protected_file_changes(tmp_path: Path) -> None:
+    _copy_live_site(tmp_path)
+    (tmp_path / "CNAME").write_text("changed.example\n", encoding="utf-8")
+    result = run_motion(tmp_path)
+    assert result.returncode == 1
+    assert "CNAME matches the hash table" in result.stdout
 
 
 def test_wrong_booking_link_fails(tmp_path: Path) -> None:

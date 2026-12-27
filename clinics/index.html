@@ -7,10 +7,12 @@
   <title>GoHighLevel help for your clinic: Ancilla Dynamics</title>
   <link rel="canonical" href="https://ancilladynamics.com/clinics/">
   <link rel="icon" href="data:,">
+  <script>document.documentElement.classList.add('js')</script>
   <link rel="preload" href="/assets/fonts/archivo-latin-var.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="/assets/fonts/plex-mono-400-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" as="image" type="image/webp" href="/assets/emblem/ancilla-emblem-stone.webp">
   <link rel="stylesheet" href="/assets/styles.css">
-  <script src="/assets/motion.js" defer></script>
+  <script defer src="/assets/motion.js" onerror="document.documentElement.classList.remove('js')"></script>
 </head>
 <body>
   <a class="skip" href="#main">Skip to main content</a>
@@ -22,22 +24,29 @@
         <a href="/trades/">Trades</a>
         <a href="#price">Price</a>
         <a href="#contact">Contact</a>
+        <a class="header-book" href="https://calendar.app.google/orfJh9ZgSDmi8wMP6">Book a call</a>
       </nav>
     </div>
   </header>
   <main id="main" tabindex="-1">
-    <section class="clinics-hero wrap">
-      <div class="clinics-hero__grid">
+    <section class="opening opening--stone">
+      <div>
         <h1>GoHighLevel help for your clinic</h1>
         <p class="lead">We build and fix the GoHighLevel pages, follow-ups, booking calendars, forms, and workflows for independent medical and wellness clinics. You send a request, and we do the work for you.</p>
-        <a class="btn btn--primary" href="https://calendar.app.google/orfJh9ZgSDmi8wMP6">Book a call</a>
-        <svg class="loose-line" viewBox="0 0 280 72" aria-hidden="true" focusable="false">
-          <path pathLength="1" d="M8 20 C40 8 52 52 84 36 S132 8 160 28 S208 64 236 40 S260 20 272 48"/>
-        </svg>
+        <a class="button button--ink" href="https://calendar.app.google/orfJh9ZgSDmi8wMP6">Book a call</a>
+      </div>
+      <img class="opening__art rise" src="/assets/emblem/ancilla-emblem-stone.webp" width="1024" height="1280" alt="Ancilla Dynamics emblem">
+    </section>
+
+    <section class="price" id="price" aria-labelledby="price-title">
+      <div class="wrap price__grid">
+        <h2 id="price-title">Price and terms</h2>
+        <p class="price__amount">The price is <span class="num">$1,000</span> a month, flat.</p>
+        <p class="lead">The plan is month to month. You can cancel anytime by giving 14 days' notice.</p>
       </div>
     </section>
 
-    <section class="engine" id="how-a-request-moves" aria-labelledby="engine-title" data-engine>
+    <section class="engine ground-ink" id="how-a-request-moves" aria-labelledby="engine-title" data-engine>
       <div class="wrap engine__intro">
         <h2 id="engine-title">How a request moves through the build</h2>
         <p class="lead">This is an illustration of the kinds of work we do. Each one is its own request, and it is not a promise of bookings or results.</p>
@@ -159,15 +168,7 @@
       </div>
     </section>
 
-    <section class="price" id="price" aria-labelledby="price-title">
-      <div class="wrap price__grid">
-        <h2 id="price-title">Price and terms</h2>
-        <p class="price__amount">The price is <span class="num">$1,000</span> a month, flat.</p>
-        <p class="lead">The plan is month to month. You can cancel anytime by giving 14 days' notice.</p>
-      </div>
-    </section>
-
-    <section class="scope" id="scope" aria-labelledby="scope-title">
+    <section class="scope ground-stone" id="scope" aria-labelledby="scope-title">
       <div class="wrap scope__grid">
         <div class="scope__limits">
           <h2 id="scope-title">What a month covers</h2>
@@ -190,7 +191,7 @@
       </div>
     </section>
 
-    <section class="turnaround" id="turnaround" aria-labelledby="turnaround-title">
+    <section class="turnaround ground-ink" id="turnaround" aria-labelledby="turnaround-title">
       <div class="wrap">
         <div class="turnaround__plate">
           <h2 id="turnaround-title">Turnaround</h2>
@@ -203,7 +204,7 @@
       </div>
     </section>
 
-    <section class="account" id="in-your-account" aria-labelledby="account-title">
+    <section class="account ground-stone" id="in-your-account" aria-labelledby="account-title">
       <div class="wrap">
         <div class="account__intro">
           <h2 id="account-title">How we work in your account</h2>
@@ -226,7 +227,7 @@
             <rect class="silver" x="28" y="134" width="72" height="8"/>
             <rect class="plate" x="152" y="44" width="112" height="120"/>
             <path class="line" d="M152 44 H264 V164 H152 Z"/>
-            <text x="164" y="75">New build</text>
+            <text class="on-plate" x="164" y="75">New build</text>
           </svg>
         </div>
 
@@ -284,7 +285,7 @@
       </div>
     </section>
 
-    <section class="privacy" id="privacy-and-account" aria-labelledby="privacy-title">
+    <section class="privacy privacy-block ground-gunmetal" id="privacy-and-account" aria-labelledby="privacy-title">
       <div class="wrap privacy__grid">
         <h2 id="privacy-title">Privacy and your account</h2>
         <svg class="sketch" viewBox="0 0 280 184" role="img" aria-labelledby="phi-title phi-desc">
@@ -306,17 +307,17 @@
       </div>
     </section>
 
-    <section class="book" id="book" aria-labelledby="book-heading">
+    <section class="book ground-ink" id="book" aria-labelledby="book-heading">
       <div class="wrap">
         <div class="book__plate">
           <h2 id="book-heading">Book a call</h2>
           <p>Tell us what you need in GoHighLevel, and we will go over how the monthly plan works.</p>
-          <a class="btn btn--primary-ink" href="https://calendar.app.google/orfJh9ZgSDmi8wMP6">Book a call</a>
+          <a class="btn btn--primary" href="https://calendar.app.google/orfJh9ZgSDmi8wMP6">Book a call</a>
         </div>
       </div>
     </section>
 
-    <section class="clinics-contact wrap" id="contact" aria-labelledby="contact-title">
+    <section class="clinics-contact wrap ground-ink" id="contact" aria-labelledby="contact-title">
       <h2 id="contact-title">Contact</h2>
       <p><a href="mailto:contact@ancilladynamics.com">contact@ancilladynamics.com</a></p>
     </section>
@@ -330,5 +331,10 @@
       </nav>
     </div>
   </footer>
+  <nav class="bar" aria-label="Phone">
+    <a href="/clinics/" aria-current="page">Clinics</a>
+    <a href="/trades/">Trades</a>
+    <a class="bar__book" href="https://calendar.app.google/orfJh9ZgSDmi8wMP6">Book a call</a>
+  </nav>
 </body>
 </html>

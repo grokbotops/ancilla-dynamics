@@ -42,7 +42,7 @@ The redesigned site contains these public files.
 - `privacy/index.html`
 - `terms/index.html`
 
-Default verify checks HTML structure, local and external links, 320px and 1280px overflow, walkthrough beat-label wrapping, trades paragraph spacing, banned AI copy, legal-prohibited phrases, and protected-file presence. The booking URL is checked whenever it appears. It is required only with `--require-booking-link` or `--strict-redesign`. Overflow allows 8px of slack so GitHub-hosted Chromium font metrics on the legacy terms page do not fail a 4px difference. A real overflow, such as an 800px block at 320px, still fails.
+Default verify checks HTML structure, local and external links, 320px and 1280px overflow, walkthrough beat-label wrapping, trades paragraph spacing, banned AI copy, legal-prohibited phrases, and protected-file presence. The booking URL is checked whenever it appears. `--strict-redesign` requires `https://calendar.app.google/orfJh9ZgSDmi8wMP6` on `/`, `/clinics/`, and `/trades/`. Overflow allows 8px of slack so GitHub-hosted Chromium font metrics on the legacy terms page do not fail a 4px difference. A real overflow, such as an 800px block at 320px, still fails. Motion, 3D, reduced-motion, one-tap phone bar, palette, protected hashes, and Lighthouse checks live in `scripts/verify_motion.py`.
 
 ## Rule-to-enforcer table
 
@@ -56,6 +56,17 @@ Default verify checks HTML structure, local and external links, 320px and 1280px
 | No `HIPAA-compliant AI`, guaranteed patients, guaranteed revenue, guaranteed ROI, guaranteed leads, or `100% HIPAA` | `scripts/verify_site.py` (`legal`), `tests/test_verify_site.py`, `.github/workflows/ci.yml` |
 | `.nojekyll`, `CNAME`, `privacy/index.html`, and `terms/index.html` stay present. HTML legal pages and `CNAME` stay non-empty | `scripts/verify_site.py` (`protected`), `tests/test_verify_site.py`, `.github/workflows/ci.yml` |
 | Redesign uses Archivo, IBM Plex Mono, and the locked palette | `scripts/verify_site.py --strict-redesign` |
+| Homepage, clinics, and trades booking URL is exact | `scripts/verify_site.py --strict-redesign`, `scripts/verify_motion.py`, `tests/test_verify_site.py` |
+| Living reel, reduced motion, phone bar, 3D size, palette, protected hashes, Lighthouse | `scripts/verify_motion.py`, `tests/test_verify_site.py`, `.github/workflows/ci.yml` |
+| Desktop 3D stage keeps the still's height after the canvas mounts | `scripts/verify_motion.py` (`desktop 3D stage stays tall`) |
+| Stone inversion covers Ink hero copy at mid-wipe | `scripts/verify_motion.py` (`inversion p= hits stone`) |
+| Clinics beat copy stays hittable beside the engine stage | `scripts/verify_motion.py` (`clinics desktop beat copy hittable`) |
+| Clinics price numeral matches the display sentence size | `scripts/verify_motion.py` (`clinics price numeral size`) |
+| Clinics status and plate labels meet WCAG contrast | `scripts/verify_motion.py` (`clinics contrast`) |
+| Trades emblem keeps its aspect ratio and stays inside the section | `scripts/verify_motion.py` (`trades-WxH emblem aspect`) |
+| Portrait tablet hero text does not overlap the emblem plate | `scripts/verify_motion.py` (`home-1024x1366`) |
+| Covered Ink hero controls are inert, visible ones stay active | `scripts/verify_motion.py` (`home-desktop inert`) |
+| Desktop 3D tail keeps margin above the canvas bottom | `scripts/verify_motion.py` (`desktop 3D tail margin`) |
 | `/clinics/` and `/trades/` exist, hour-free walkthrough labels, `2 to 3 business days`, homepage SMS pointer, real estate custom-build line | `scripts/verify_site.py --strict-redesign`, `tests/test_verify_site.py` |
 | Walkthrough beat labels stay on one line at 320px, 375px, and 1280px. Consecutive `/trades/` paragraphs keep a visible vertical gap | `scripts/verify_site.py` (`layout`), `tests/test_verify_site.py`, `.github/workflows/ci.yml` |
 | 60-30-10 color use, Humble and remote support, GHL plus signed BAA wording, client-example permission | `AGENTS.md` judgment. Klaus review. |
@@ -73,4 +84,5 @@ python3 -m playwright install chromium
 python3 -m pytest -q tests/test_verify_site.py
 python3 scripts/verify_site.py
 python3 scripts/verify_site.py --strict-redesign
+python3 scripts/verify_motion.py --out artifacts/verify
 ```
