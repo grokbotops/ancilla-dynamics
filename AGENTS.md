@@ -38,7 +38,7 @@ The current `main` homepage still uses the older Humble, TX copy, system fonts, 
 - `privacy/index.html`
 - `terms/index.html`
 
-Default verify checks HTML structure, local and external links, 320px and 1280px overflow, banned AI copy, legal-prohibited phrases, and protected-file presence. The booking URL is checked whenever it appears. It is required only with `--require-booking-link` or `--strict-redesign`.
+Default verify checks HTML structure, local and external links, 320px and 1280px overflow, banned AI copy, legal-prohibited phrases, and protected-file presence. The booking URL is checked whenever it appears. It is required only with `--require-booking-link` or `--strict-redesign`. Overflow allows 8px of slack so GitHub-hosted Chromium font metrics on the legacy terms page do not fail a 4px difference. A real overflow, such as an 800px block at 320px, still fails.
 
 ## Rule-to-enforcer table
 

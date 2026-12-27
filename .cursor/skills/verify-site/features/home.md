@@ -21,7 +21,7 @@ Preconditions:
 - Playwright Chromium is installed.
 
 - **Load.** Run `python3 scripts/verify_site.py`. Exit code `0` and stdout starts with `PASS`.
-- **Overflow.** The same command opens `/` at 320x800 and 1280x800 and fails if `scrollWidth` exceeds `clientWidth`.
+- **Overflow.** The same command opens `/` at 320x800 and 1280x800 and fails if `scrollWidth` exceeds `clientWidth` by more than 8px.
 - **Legacy booking.** Current `main` uses email contact. Do not pass `--require-booking-link` until the redesign adds `https://calendar.app.google/orfJh9ZgSDmi8wMP6`.
 
 ## Gotchas

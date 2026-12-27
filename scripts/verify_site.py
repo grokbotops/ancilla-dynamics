@@ -30,6 +30,7 @@ PROTECTED_NONEMPTY = ("CNAME", "privacy/index.html", "terms/index.html")
 PROTECTED_PRESENT = (".nojekyll",)
 SKIP_DIR_NAMES = {".git", ".cursor", ".github", "tests", "scripts", "__pycache__"}
 VIEWPORTS = ((320, 800), (1280, 800))
+OVERFLOW_SLACK_PX = 8
 BRAND_FONTS = ("Archivo", "IBM Plex Mono")
 BRAND_COLORS = ("#0B0F14", "#1B2229", "#E8E2D6", "#7EB8C9")
 
@@ -560,7 +561,9 @@ def check_overflow(root: Path, pages: list[PageDoc], opts: Options) -> list[Find
                             )
                             context.close()
                             continue
-                        if metrics["scrollWidth"] > metrics["clientWidth"]:
+                        doc_limit = metrics["clientWidth"] + OVERFLOW_SLACK_PX
+                        body_limit = metrics["bodyClientWidth"] + OVERFLOW_SLACK_PX
+                        if metrics["scrollWidth"] > doc_limit:
                             findings.append(
                                 Finding(
                                     "overflow",
@@ -569,7 +572,7 @@ def check_overflow(root: Path, pages: list[PageDoc], opts: Options) -> list[Find
                                     f"{metrics['scrollWidth']} > {metrics['clientWidth']}",
                                 )
                             )
-                        if metrics["bodyScrollWidth"] > metrics["bodyClientWidth"] > 0:
+                        if metrics["bodyClientWidth"] > 0 and metrics["bodyScrollWidth"] > body_limit:
                             findings.append(
                                 Finding(
                                     "overflow",

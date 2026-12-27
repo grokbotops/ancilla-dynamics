@@ -71,7 +71,7 @@ Keep the command, stdout, stderr, and exit code. A pass prints `PASS` and the ch
 
 For a layout change, also capture Chromium screenshots at 320x800 and 1280x800 for `/`, `/privacy/`, and `/terms/`.
 
-Do not treat a successful HTML parse as overflow proof. Overflow proof is the Playwright check.
+Do not treat a successful HTML parse as overflow proof. Overflow proof is the Playwright check. The check allows 8px of slack for hosted-Chromium font metrics. An 800px-wide block at 320px still fails.
 
 ## Cleanup
 
