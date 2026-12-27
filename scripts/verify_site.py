@@ -25,7 +25,22 @@ from typing import Callable, Iterable
 from urllib.parse import unquote, urlparse
 
 BOOKING_URL = "https://calendar.app.google/orfJh9ZgSDmi8wMP6"
-SITE_PAGES = ("index.html", "privacy/index.html", "terms/index.html")
+SITE_PAGES = (
+    "index.html",
+    "clinics/index.html",
+    "trades/index.html",
+    "privacy/index.html",
+    "terms/index.html",
+)
+REDESIGN_PAGES = ("index.html", "clinics/index.html", "trades/index.html")
+REQUIRED_REDESIGN_FILES = (
+    "clinics/index.html",
+    "trades/index.html",
+    "assets/styles.css",
+    "assets/motion.js",
+    "assets/fonts/archivo-latin-var.woff2",
+    "assets/fonts/plex-mono-400-latin.woff2",
+)
 PROTECTED_NONEMPTY = ("CNAME", "privacy/index.html", "terms/index.html")
 PROTECTED_PRESENT = (".nojekyll",)
 SKIP_DIR_NAMES = {".git", ".cursor", ".github", "tests", "scripts", "__pycache__"}
@@ -453,17 +468,77 @@ def check_redesign(root: Path, pages: list[PageDoc], opts: Options) -> list[Find
     if not opts.strict_redesign:
         return []
     findings: list[Finding] = []
-    index = next((page for page in pages if page.rel == "index.html"), None)
-    if index is None:
-        findings.append(Finding("redesign", "index.html", "homepage missing for strict redesign checks"))
-        return findings
-    raw = index.raw
-    for font in BRAND_FONTS:
-        if font not in raw:
-            findings.append(Finding("redesign", "index.html", f"missing brand font {font}"))
-    for color in BRAND_COLORS:
-        if color.lower() not in raw.lower():
-            findings.append(Finding("redesign", "index.html", f"missing brand color {color}"))
+    by_rel = {page.rel: page for page in pages}
+    for rel in REQUIRED_REDESIGN_FILES:
+        path = root / rel
+        if not path.is_file() or path.stat().st_size == 0:
+            findings.append(Finding("redesign", rel, "missing redesign file"))
+    styles = root / "assets" / "styles.css"
+    style_text = styles.read_text(encoding="utf-8") if styles.is_file() else ""
+    for rel in REDESIGN_PAGES:
+        page = by_rel.get(rel)
+        if page is None:
+            findings.append(Finding("redesign", rel, "missing redesign page"))
+            continue
+        haystack = f"{page.raw}\n{style_text}"
+        for font in BRAND_FONTS:
+            if font not in haystack:
+                findings.append(Finding("redesign", rel, f"missing brand font {font}"))
+        for color in BRAND_COLORS:
+            if color.lower() not in haystack.lower():
+                findings.append(Finding("redesign", rel, f"missing brand color {color}"))
+    index = by_rel.get("index.html")
+    clinics = by_rel.get("clinics/index.html")
+    trades = by_rel.get("trades/index.html")
+    if index is not None:
+        required_home = (
+            'href="/trades/#text-program-heading"',
+            "Front Desk Alerts SMS disclosures live on",
+            "We also build lead capture pages, follow-up workflows, and booking automations for real estate agents inside their own GoHighLevel account.",
+        )
+        for needle in required_home:
+            if needle not in index.raw:
+                findings.append(Finding("redesign", "index.html", f"missing locked homepage string: {needle}"))
+        if "calendar.app.google" in index.raw:
+            findings.append(Finding("redesign", "index.html", "homepage must keep booking off the front door"))
+    if clinics is not None:
+        required_clinics = (
+            BOOKING_URL,
+            "2 to 3 business days",
+            "An email or SMS follow-up built with test data, without viewing or using Protected Health Information (PHI).",
+            "We work inside your own GoHighLevel account, so your account stays yours with nothing to migrate.",
+            "Our build work stays out of patient records",
+            "Two separate areas. Our build work stays in pages and automations and does not go into patient records.",
+            "Request",
+            "Follow-up",
+            "Calendar",
+        )
+        visible_clinics = " ".join(clinics.parser.visible_text().split())
+        for needle in required_clinics:
+            if needle not in clinics.raw and needle not in visible_clinics:
+                findings.append(Finding("redesign", "clinics/index.html", f"missing locked clinics string: {needle}"))
+        banned_clinics = (
+            "48 to 72",
+            "waiting weeks",
+            "You own your data",
+            "real estate",
+            "An email or SMS follow-up, set up without accessing or handling Protected Health Information (PHI).",
+        )
+        visible = clinics.parser.visible_text()
+        for needle in banned_clinics:
+            if needle.lower() in clinics.raw.lower() or needle.lower() in visible.lower():
+                findings.append(Finding("redesign", "clinics/index.html", f"banned clinics string: {needle}"))
+        if clinics.raw.count(BOOKING_URL) < 2:
+            findings.append(Finding("redesign", "clinics/index.html", "both Book a call buttons must use the locked booking URL"))
+    if trades is not None:
+        if 'id="text-program-heading"' not in trades.raw:
+            findings.append(Finding("redesign", "trades/index.html", "missing #text-program-heading anchor"))
+        if "855-912-9499" not in trades.raw:
+            findings.append(Finding("redesign", "trades/index.html", "missing Front Desk Alerts phone disclosure"))
+    served = " ".join(page.raw for page in pages)
+    for banned in ("Serenadi", "Serena", "48 to 72 business hours"):
+        if banned.lower() in served.lower():
+            findings.append(Finding("redesign", ".", f"banned served string: {banned}"))
     return findings
 
 

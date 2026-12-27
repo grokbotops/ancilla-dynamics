@@ -1,6 +1,6 @@
 # Ancilla Dynamics agent rules
 
-This repository is the public site for Ancilla Dynamics LLC. Read this file before you edit anything. The live pages on `main` stay byte-identical until a later change is explicitly scoped to rebuild them.
+This repository is the public site for Ancilla Dynamics LLC. Read this file before you edit anything. Rebuild `/`, `/clinics/`, and `/trades/` only when a task scopes that work.
 
 ## Brand and design lock
 
@@ -9,10 +9,10 @@ Use these values on any homepage redesign. Do not invent a second palette or a s
 - Fonts. `Archivo` for text. `IBM Plex Mono` for labels and code.
 - Palette. Ink `#0B0F14`. Gunmetal `#1B2229`. Stone `#E8E2D6`. Lumen `#7EB8C9`.
 - Color rule. 60-30-10. About 60 percent ink or stone field, 30 percent gunmetal structure, 10 percent lumen accent.
-- Location and support. Houston, TX and remote. Every build includes post-launch support.
+- Location and support. Humble, Texas, Houston area, and remote. Every build includes post-launch support.
 - Booking link. `https://calendar.app.google/orfJh9ZgSDmi8wMP6`
 
-The current `main` homepage still uses the older Humble, TX copy, system fonts, and email contact. That legacy copy is allowed until a redesign PR is scoped. `python3 scripts/verify_site.py` passes on that live site. Pass `--require-booking-link` or `--strict-redesign` when the redesign lands.
+The redesigned site uses Archivo, IBM Plex Mono, the locked palette, and the booking link on `/clinics/`. Run `python3 scripts/verify_site.py --strict-redesign` on every redesign PR.
 
 ## Legal rules (Alex Spiro)
 
@@ -30,11 +30,15 @@ The current `main` homepage still uses the older Humble, TX copy, system fonts, 
 
 ## Current live site
 
-`main` at the verification-harness baseline contains five site files.
+The redesigned site contains these public files.
 
 - `.nojekyll` (empty on purpose, GitHub Pages skips Jekyll)
 - `CNAME` (`ancilladynamics.com`)
 - `index.html`
+- `clinics/index.html`
+- `trades/index.html`
+- `404.html`
+- `assets/styles.css`, `assets/motion.js`, and `assets/fonts/`
 - `privacy/index.html`
 - `terms/index.html`
 
@@ -51,8 +55,9 @@ Default verify checks HTML structure, local and external links, 320px and 1280px
 | No em dash or en dash as prose punctuation. No AI filler. No placeholder text | `scripts/verify_site.py` (`copy`), `tests/test_verify_site.py`, `.github/workflows/ci.yml` |
 | No `HIPAA-compliant AI`, guaranteed patients, guaranteed revenue, guaranteed ROI, guaranteed leads, or `100% HIPAA` | `scripts/verify_site.py` (`legal`), `tests/test_verify_site.py`, `.github/workflows/ci.yml` |
 | `.nojekyll`, `CNAME`, `privacy/index.html`, and `terms/index.html` stay present. HTML legal pages and `CNAME` stay non-empty | `scripts/verify_site.py` (`protected`), `tests/test_verify_site.py`, `.github/workflows/ci.yml` |
-| Redesign uses Archivo, IBM Plex Mono, and the locked palette | `AGENTS.md` judgment until redesign. Then `scripts/verify_site.py --strict-redesign` |
-| 60-30-10 color use, Houston and remote support, GHL plus signed BAA wording, client-example permission | `AGENTS.md` judgment. Klaus review. Not machine-checked on the legacy homepage |
+| Redesign uses Archivo, IBM Plex Mono, and the locked palette | `scripts/verify_site.py --strict-redesign` |
+| `/clinics/` and `/trades/` exist, hour-free walkthrough labels, `2 to 3 business days`, homepage SMS pointer, real estate custom-build line | `scripts/verify_site.py --strict-redesign`, `tests/test_verify_site.py` |
+| 60-30-10 color use, Humble and remote support, GHL plus signed BAA wording, client-example permission | `AGENTS.md` judgment. Klaus review. |
 | Every PR runs the verify script with proof before review | `.cursor/skills/verify-site/SKILL.md`, `.github/workflows/ci.yml` |
 | Repeat mistakes become automated checks | `/correct` process in this file. New checks land in `scripts/verify_site.py` and `tests/test_verify_site.py` |
 | Do not overwrite protected site files unless scoped | `AGENTS.md` hard stop. Diff review. Protected-file presence check |
@@ -66,4 +71,5 @@ python3 -m pip install -r requirements-dev.txt
 python3 -m playwright install chromium
 python3 -m pytest -q tests/test_verify_site.py
 python3 scripts/verify_site.py
+python3 scripts/verify_site.py --strict-redesign
 ```

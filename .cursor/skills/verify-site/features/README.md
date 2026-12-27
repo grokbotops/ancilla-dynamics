@@ -4,9 +4,9 @@ This directory lists the user-facing pages of the Ancilla Dynamics site. Read th
 
 ## Baseline preconditions
 
-- The checkout contains `index.html`, `privacy/index.html`, and `terms/index.html`.
+- The checkout contains `index.html`, `clinics/index.html`, `trades/index.html`, `privacy/index.html`, and `terms/index.html`.
 - `python3 scripts/verify_site.py` is the default driver.
-- Default mode matches the live `main` site. The booking link is optional until redesign.
+- Redesign proof uses `python3 scripts/verify_site.py --strict-redesign`.
 
 ## Driving conventions
 
@@ -21,6 +21,8 @@ This directory lists the user-facing pages of the Ancilla Dynamics site. Read th
 
 ## Features
 
-- [Home](./home.md) covers the public one-pager at `/`.
+- [Home](./home.md) covers the public homepage at `/`.
+- [Clinics](./clinics.md) covers `/clinics/`.
+- [Trades](./trades.md) covers `/trades/`.
 - [Privacy](./privacy.md) covers `/privacy/`.
 - [SMS terms](./terms.md) covers `/terms/`.

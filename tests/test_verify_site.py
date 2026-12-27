@@ -98,10 +98,31 @@ def test_live_main_site_passes() -> None:
     assert "PASS" in result.stdout
 
 
-def test_require_booking_link_fails_on_current_main() -> None:
+def test_require_booking_link_passes_on_redesign() -> None:
     result = run_verify(ROOT, "--require-booking-link", "--skip-browser")
-    assert result.returncode == 1
-    assert "missing booking link" in result.stdout
+    assert result.returncode == 0, result.stdout + result.stderr
+    assert "PASS" in result.stdout
+
+
+def test_strict_redesign_passes_on_live_site() -> None:
+    result = run_verify(ROOT, "--strict-redesign", "--skip-browser")
+    assert result.returncode == 0, result.stdout + result.stderr
+    assert "PASS" in result.stdout
+
+
+def test_clinics_and_trades_pages_exist() -> None:
+    assert (ROOT / "clinics" / "index.html").is_file()
+    assert (ROOT / "trades" / "index.html").is_file()
+    clinics = (ROOT / "clinics" / "index.html").read_text(encoding="utf-8")
+    trades = (ROOT / "trades" / "index.html").read_text(encoding="utf-8")
+    home = (ROOT / "index.html").read_text(encoding="utf-8")
+    assert "https://calendar.app.google/orfJh9ZgSDmi8wMP6" in clinics
+    assert 'id="text-program-heading"' in trades
+    assert 'href="/trades/#text-program-heading"' in home
+    assert "2 to 3 business days" in clinics
+    assert "48 to 72" not in clinics
+    assert "real estate agents" in home
+    assert "real estate" not in clinics.lower()
 
 
 def test_broken_html_fails(tmp_path: Path) -> None:
