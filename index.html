@@ -3,218 +3,125 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="Software that helps businesses fix painful problems, win customers, and improve cash flow. Based in Humble, TX, serving Houston and remote clients.">
-  <title>Ancilla Dynamics LLC</title>
+  <meta name="description" content="Software built for the way your business works. Done-for-you systems for clinics and trade shops. Based in Humble, TX, serving Houston and remote clients.">
+  <title>Ancilla Dynamics: Software built for the way your business works</title>
+  <link rel="canonical" href="https://ancilladynamics.com/">
+  <link rel="icon" href="data:,">
+  <link rel="preload" href="/assets/fonts/archivo-latin-var.woff2" as="font" type="font/woff2" crossorigin>
   <style>
     :root {
-      --bg: #0f1419;
-      --surface: #1a222c;
-      --text: #e8eef4;
-      --muted: #9aa8b5;
-      --accent: #5b9fd4;
-      --border: #2a3542;
-    }
-    * { box-sizing: border-box; }
-    body {
-      margin: 0;
-      font-family: system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif;
-      background: var(--bg);
-      color: var(--text);
-      line-height: 1.6;
-    }
-    a { color: var(--accent); }
-    a:hover, a:focus { text-decoration: underline; }
-    header, main, footer {
-      max-width: 40rem;
-      margin: 0 auto;
-      padding: 1.5rem;
-    }
-    header {
-      padding-top: 3rem;
-      border-bottom: 1px solid var(--border);
-    }
-    h1 {
-      font-size: 1rem;
-      font-weight: 600;
-      margin: 0;
-      color: var(--muted);
-    }
-    .headline {
-      font-size: clamp(1.6rem, 4vw, 2rem);
-      font-weight: 650;
-      margin: 0.6rem 0 0.9rem;
-      text-wrap: balance;
-    }
-    .tagline { color: var(--muted); margin: 0; font-size: 1.05rem; }
-    p, .tagline { text-wrap: pretty; }
-    section { margin: 2rem 0; }
-    h2 {
-      font-size: 1.1rem;
-      text-transform: uppercase;
-      letter-spacing: 0.06em;
-      color: var(--muted);
-      margin: 0 0 0.75rem;
-      font-weight: 600;
-    }
-    ul { padding-left: 1.2rem; margin: 0.5rem 0; }
-    li { margin: 0.35rem 0; }
-    .card {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      padding: 1.25rem;
-    }
-    .card + .card { margin-top: 1.25rem; }
-    .card h3 {
-      font-size: 1.15rem;
-      font-weight: 650;
-      margin: 0 0 0.5rem;
-      text-wrap: balance;
-    }
-    #founding-offer li { text-wrap: pretty; }
-    #what-we-built h3 {
-      font-size: 1.15rem;
-      font-weight: 650;
-      margin: 1.25rem 0 0.5rem;
-      color: var(--text);
-    }
-    #what-we-built h3:first-of-type { margin-top: 1rem; }
-    #what-we-built li { text-wrap: pretty; }
-    footer {
-      border-top: 1px solid var(--border);
-      color: var(--muted);
-      font-size: 0.9rem;
-      padding-bottom: 3rem;
-    }
-    nav {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 0.5rem 1rem;
-      margin-top: 1rem;
-    }
-    nav a {
-      display: inline-flex;
-      align-items: center;
-      min-height: 44px;
-      padding: 0.6rem 0.25rem;
-      margin-right: 0;
+      --ink: #0B0F14; --gunmetal: #1B2229; --stone: #E8E2D6; --lumen: #7EB8C9;
+      --font-text: "Archivo", "Archivo Fallback", Arial, sans-serif;
+      --font-mono: "IBM Plex Mono", "Plex Mono Fallback", "Courier New", monospace;
     }
   </style>
+  <link rel="stylesheet" href="/assets/styles.css">
 </head>
 <body>
-  <header>
-    <h1>Ancilla Dynamics LLC</h1>
-    <p class="headline">Software built for the way your business works</p>
-    <p class="tagline">Ancilla Dynamics builds software that helps business owners fix painful problems, bring in more customers, and increase cash flow. Based in Humble, Texas, working with clients across the Houston area and remotely.</p>
-    <nav aria-label="Primary">
-      <a href="#about">About</a>
-      <a href="#services">Services</a>
-      <a href="#text-program">Text program</a>
-      <a href="#contact">Contact</a>
-      <a href="privacy/">Privacy</a>
-      <a href="terms/">SMS terms</a>
-    </nav>
+  <a class="skip" href="#main">Skip to main content</a>
+  <header class="site-header">
+    <div class="wrap site-header__bar">
+      <a class="wordmark" href="/">Ancilla Dynamics</a>
+      <nav class="nav" aria-label="Main">
+        <a href="/clinics/">Clinics</a>
+        <a href="/trades/">Trades</a>
+        <a href="#how-we-work">How we work</a>
+        <a href="#contact">Contact</a>
+      </nav>
+    </div>
   </header>
-  <main>
-    <section id="about" aria-labelledby="about-heading">
-      <h2 id="about-heading">About</h2>
-      <p>
-        Ancilla Dynamics LLC is a software services company in Humble, Texas. We learn how your
-        business runs today, build software around it, and support every build after launch.
-      </p>
-    </section>
-    <section id="services" aria-labelledby="services-heading">
-      <h2 id="services-heading">What we do</h2>
-      <p>
-        Tell us what is going wrong in your business and what you want to change. We recommend
-        what to build, then build it with you.
-      </p>
-    </section>
-    <section id="recent-work" aria-labelledby="recent-work-heading">
-      <h2 id="recent-work-heading">Recent work</h2>
-      <p>
-        An AI phone front desk demo, including the planned Front Desk Alerts text program, which is
-        not active yet. The demo takes calls, takes messages, and sets up callbacks. Today, no texts
-        go to callers or to owners from +1 855-912-9499. Owner updates are email only. When the
-        program is active, it will send appointment or callback confirmations to a
-        person who called the demo and said yes to texts about that call, and owner notifications
-        to the business owner's own number. The current demo uses sample data.
-        It does not book appointments on a calendar.
-      </p>
-    </section>
-    <section id="founding-offer" aria-labelledby="founding-offer-heading">
-      <h2 id="founding-offer-heading">Founding client offer</h2>
-      <div class="card">
-        <h3>AI front desk pilot (3 founding clients)</h3>
-        <p>Our AI front desk answers your business line, takes messages, and books callbacks for your team.</p>
-        <ul>
-          <li>Setup: $0 for our 3 founding clients.</li>
-          <li>Try it for 30 days. We log every job our front desk books for you, and you can see the log anytime.</li>
-          <li>A booked job means our front desk answered the call and booked the callback, and your shop ran the job within 30 days.</li>
-          <li>At day 30, you pay only if it worked, which means the jobs it booked brought in $449 or more (by your invoices). If they did, you pay $449 for that month. If they did not, you owe nothing for that month.</li>
-          <li>If you do not send your invoices, or tell us in writing that they came to less than $449, within 10 days of our day-30 report, we will remind you and give you 5 more days. If we still hear nothing, the month counts as worked and you pay $449.</li>
-          <li>After that, it is $449 a month. You can cancel anytime by emailing us, and you will not be billed for any month after the one you cancel in.</li>
-          <li>Full terms are in our written&nbsp;agreement.</li>
-        </ul>
-        <p>In return, you let us track results and write a short case study. The case study will say you were a founding client and got free setup.</p>
-        <p>Email us to book a free 15-minute call: <a href="mailto:contact@ancilladynamics.com">contact@ancilladynamics.com</a></p>
+  <main id="main" tabindex="-1">
+    <section class="hero wrap" aria-labelledby="hero-title">
+      <div class="hero__grid">
+        <h1 id="hero-title">Software built for the way your business works</h1>
+        <p class="lead hero__sub">We build software around the way your business already runs. We set it up for you, fix the problems that cost you time, and help you bring in customers. After launch, we keep supporting what we built.</p>
+        <p class="hero__loc">Based in Humble, Texas. We work with businesses across the Houston area and remotely.</p>
+        <div class="hero__actions">
+          <a class="btn btn--primary" href="/clinics/">For clinics</a>
+          <a class="btn btn--secondary" href="/trades/">For trades</a>
+        </div>
       </div>
-      <div class="card">
-        <h3>Custom builds</h3>
-        <p>Have a different problem slowing you down? Every custom build is quoted after a free 15-minute call. The price depends on the job it does, the tools it has to work with (your phone, calendar, invoicing, or CRM), and the time to build it. You get a fixed price in writing before any work starts. You pay half upfront and the other half once it works the way we agreed.</p>
-        <p>Email us to book a free 15-minute call: <a href="mailto:contact@ancilladynamics.com">contact@ancilladynamics.com</a></p>
+      <div class="fork-strip" aria-hidden="true">
+        <span class="fork-vert"></span>
+        <svg class="fork" viewBox="0 0 1000 96" preserveAspectRatio="none" focusable="false">
+          <path class="fork__line" pathLength="1" vector-effect="non-scaling-stroke" d="M1 0 V48 H287 V96"/>
+          <path class="fork__line fork__line--late" pathLength="1" vector-effect="non-scaling-stroke" d="M287 48 H798 V96"/>
+        </svg>
       </div>
     </section>
-    <section id="what-we-built" aria-labelledby="what-we-built-heading">
-      <h2 id="what-we-built-heading">What we've built</h2>
-      <p>We built a personal AI assistant for a sales business owner. This was a custom build. Part of it is built now, and the rest is the full design we are working to finish.</p>
-      <h3>What is built:</h3>
-      <ul>
-        <li>It answers his business line.</li>
-        <li>It asks each caller about their timeline, their budget, and who makes the decision.</li>
-        <li>It tags each lead as hot, warm, or cold.</li>
-        <li>It books callbacks during set hours.</li>
-        <li>It is set up to email him a summary of the call.</li>
-        <li>It is set up to transfer hot callers to his cell, and if he can't pick up, it books a callback instead.</li>
-      </ul>
-      <h3>The full design also:</h3>
-      <ul>
-        <li>Takes notes in his in-person sales meetings with a small clip-on recorder, only after everyone there agrees to be recorded, and sends the notes to his assistant.</li>
-        <li>Keeps a log of every call and text on his business line.</li>
-        <li>Books callers straight onto his calendar.</li>
-        <li>Texts him a summary as well as the email.</li>
-        <li>Sorts everything by customer, puts follow-ups on his calendar, and sends him morning, evening, and weekly recaps.</li>
-        <li>Forwards missed calls from his old cell number to his business line.</li>
-      </ul>
+
+    <section class="routes" id="who-we-work-with" aria-labelledby="routes-title">
+      <div class="wrap">
+        <h2 class="visually-hidden" id="routes-title">Who we work with</h2>
+        <div class="routes__grid">
+          <article class="route route--clinics">
+            <h3>For clinics</h3>
+            <p>If you run an independent medical or wellness clinic on GoHighLevel, we build and fix your pages, follow-ups, booking calendars, forms, and workflows for a flat monthly price.</p>
+            <a class="route__link" href="/clinics/">See clinic services</a>
+            <svg class="route__art" viewBox="0 0 220 140" aria-hidden="true" focusable="false">
+              <rect x="8" y="16" width="92" height="108" fill="none" stroke="#0B0F14" stroke-width="2"/>
+              <path d="M100 70 H132 V108 H168" fill="none" stroke="#0B0F14" stroke-width="2"/>
+              <rect x="168" y="84" width="40" height="40" fill="none" stroke="#0B0F14" stroke-width="2"/>
+              <rect x="180" y="96" width="16" height="16" fill="#0B0F14"/>
+            </svg>
+          </article>
+          <article class="route route--trades">
+            <h3>For trades</h3>
+            <p>If you run a trade shop, our AI front desk answers your business line, takes messages, and books callbacks for your team.</p>
+            <a class="route__link" href="/trades/">See trades services</a>
+            <svg class="route__art" viewBox="0 0 220 140" aria-hidden="true" focusable="false">
+              <rect x="12" y="28" width="48" height="84" fill="none" stroke="#A3ACB5" stroke-width="2"/>
+              <path d="M60 70 H108 V108 H148" fill="none" stroke="#7EB8C9" stroke-width="2"/>
+              <rect x="148" y="88" width="56" height="32" fill="none" stroke="#A3ACB5" stroke-width="2"/>
+              <circle cx="188" cy="40" r="16" fill="none" stroke="#A3ACB5" stroke-width="2"/>
+              <path d="M188 40 V30 M188 40 H196" fill="none" stroke="#A3ACB5" stroke-width="2"/>
+            </svg>
+          </article>
+        </div>
+      </div>
     </section>
-    <section id="text-program" aria-labelledby="text-program-heading">
-      <h2 id="text-program-heading">Front Desk Alerts text program</h2>
-      <p>
-        Ancilla Dynamics Front Desk Alerts is a planned text program from Ancilla Dynamics LLC for its AI phone
-        front desk demo. It is not active yet. Today, no texts go to callers or to owners from +1 855-912-9499.
-        Owner updates are email only.
-      </p>
-      <p>
-        When the program is active, it will send appointment or callback confirmations to a person
-        who called the demo and said yes to texts about that call, and owner notifications to the business owner's
-        own number. No text will be sent unless the caller says yes on the call. These texts will not be marketing
-        texts. Consent is not a condition of purchase.
-      </p>
-      <p>Msg frequency varies, msg &amp; data rates may apply, reply HELP for help.</p>
-      <p>Reply STOP to opt out.</p>
-      <p>Read the <a href="privacy/">Privacy policy</a> and the <a href="terms/">SMS terms</a>.</p>
+
+    <section class="how" id="how-we-work" aria-labelledby="how-title">
+      <div class="wrap how__grid">
+        <h2 id="how-title">How we work</h2>
+        <ol class="steps" role="list">
+          <li><span class="num">1</span><span>Tell us what is going wrong in your business and what you want to change.</span></li>
+          <li><span class="num">2</span><span>We learn how your business runs today and recommend what to build.</span></li>
+          <li><span class="num">3</span><span>We build it with you and give you a fixed price in writing before any work starts.</span></li>
+          <li><span class="num">4</span><span>After launch, we support what we built and help you run it.</span></li>
+        </ol>
+      </div>
     </section>
-    <section id="contact" aria-labelledby="contact-heading">
-      <h2 id="contact-heading">Contact</h2>
-      <p>
-        Email:
-        <a href="mailto:contact@ancilladynamics.com">contact@ancilladynamics.com</a>
-      </p>
+
+    <section class="custom" id="custom-builds" aria-labelledby="custom-title">
+      <div class="wrap">
+        <div class="custom__plate">
+          <h2 id="custom-title">Custom builds</h2>
+          <p>Have a different problem slowing you down? Every custom build is quoted after a free 15-minute call. The price depends on the job it does, the tools it has to work with (your phone, calendar, invoicing, or CRM), and the time to build it. You get a fixed price in writing before any work starts. You pay half upfront and the other half once it works the way we agreed.</p>
+          <p>We also build lead capture pages, follow-up workflows, and booking automations for real estate agents inside their own GoHighLevel account.</p>
+          <p>Email us to book a free 15-minute call: <a href="mailto:contact@ancilladynamics.com">contact@ancilladynamics.com</a></p>
+        </div>
+      </div>
+    </section>
+
+    <section class="contact-plate" id="contact" aria-labelledby="contact-title">
+      <div class="wrap">
+        <div class="contact-plate__inner">
+          <h2 id="contact-title">Contact</h2>
+          <a href="mailto:contact@ancilladynamics.com">contact@ancilladynamics.com</a>
+        </div>
+      </div>
     </section>
   </main>
-  <footer>
-    <p>&copy; 2026 Ancilla Dynamics LLC. All rights reserved.</p>
-    <p><a href="privacy/">Privacy</a> | <a href="terms/">SMS terms</a></p>
+  <footer class="site-footer">
+    <div class="wrap site-footer__inner">
+      <p>&copy; 2026 Ancilla Dynamics LLC. All rights reserved.</p>
+      <p class="sms-note">Front Desk Alerts SMS disclosures live on <a href="/trades/#text-program-heading">For trades</a> and <a href="/terms/">SMS terms</a>.</p>
+      <nav aria-label="Legal">
+        <a href="/privacy/">Privacy</a>
+        <a href="/terms/">SMS terms</a>
+      </nav>
+    </div>
   </footer>
 </body>
 </html>
