@@ -27,7 +27,7 @@ To inspect a page by hand:
 python3 -m http.server 8765
 ```
 
-Then open `http://127.0.0.1:8765/`, `http://127.0.0.1:8765/privacy/`, and `http://127.0.0.1:8765/terms/`.
+Then open `http://127.0.0.1:8765/`, `http://127.0.0.1:8765/clinics/`, `http://127.0.0.1:8765/trades/`, `http://127.0.0.1:8765/privacy/`, and `http://127.0.0.1:8765/terms/`.
 
 Teardown: stop the hand-run server with Ctrl+C. The verify script shuts down the server it started.
 
@@ -41,7 +41,7 @@ This confirms the protected files exist and the HTML and links parse. If Playwri
 
 ## Drive
 
-Default proof command, including the 320px and 1280px overflow check:
+Default proof command, including the 320px and 1280px overflow check, walkthrough beat-label wrapping, and trades paragraph spacing:
 
 ```bash
 python3 scripts/verify_site.py
@@ -51,11 +51,11 @@ Useful flags:
 
 - `--root PATH` points at a fixture or another checkout.
 - `--require-booking-link` fails unless `https://calendar.app.google/orfJh9ZgSDmi8wMP6` is present.
-- `--strict-redesign` requires that booking link plus Archivo, IBM Plex Mono, and the locked palette on `index.html`.
+- `--strict-redesign` requires that booking link plus Archivo, IBM Plex Mono, the locked palette, `/clinics/`, `/trades/`, and the locked redesign strings.
 - `--check-external` live-checks external URLs. Offline network errors warn and do not fail.
 - `--skip-browser` is for fast unit work only.
 
-Current `main` has no booking link. Default mode must still pass on that live site.
+Default mode still checks every HTML page. Redesign proof uses `--strict-redesign`.
 
 Unit tests that prove each check fails on a bad fixture:
 
@@ -69,9 +69,11 @@ Feature recipes live in `.cursor/skills/verify-site/features/`.
 
 Keep the command, stdout, stderr, and exit code. A pass prints `PASS` and the check list. A fail prints `FAIL` and one line per finding.
 
-For a layout change, also capture Chromium screenshots at 320x800 and 1280x800 for `/`, `/privacy/`, and `/terms/`.
+For a layout change, also capture Chromium screenshots at 320x800 and 1280x800 for `/`, `/clinics/`, and `/trades/`.
 
 Do not treat a successful HTML parse as overflow proof. Overflow proof is the Playwright check. The check allows 8px of slack for hosted-Chromium font metrics. An 800px-wide block at 320px still fails.
+
+The layout check fails when a walkthrough beat label wraps onto more than one line, or when consecutive `/trades/` paragraphs have less than 8px of vertical gap.
 
 ## Cleanup
 

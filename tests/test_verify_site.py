@@ -98,10 +98,31 @@ def test_live_main_site_passes() -> None:
     assert "PASS" in result.stdout
 
 
-def test_require_booking_link_fails_on_current_main() -> None:
+def test_require_booking_link_passes_on_redesign() -> None:
     result = run_verify(ROOT, "--require-booking-link", "--skip-browser")
-    assert result.returncode == 1
-    assert "missing booking link" in result.stdout
+    assert result.returncode == 0, result.stdout + result.stderr
+    assert "PASS" in result.stdout
+
+
+def test_strict_redesign_passes_on_live_site() -> None:
+    result = run_verify(ROOT, "--strict-redesign", "--skip-browser")
+    assert result.returncode == 0, result.stdout + result.stderr
+    assert "PASS" in result.stdout
+
+
+def test_clinics_and_trades_pages_exist() -> None:
+    assert (ROOT / "clinics" / "index.html").is_file()
+    assert (ROOT / "trades" / "index.html").is_file()
+    clinics = (ROOT / "clinics" / "index.html").read_text(encoding="utf-8")
+    trades = (ROOT / "trades" / "index.html").read_text(encoding="utf-8")
+    home = (ROOT / "index.html").read_text(encoding="utf-8")
+    assert "https://calendar.app.google/orfJh9ZgSDmi8wMP6" in clinics
+    assert 'id="text-program-heading"' in trades
+    assert 'href="/trades/#text-program-heading"' in home
+    assert "2 to 3 business days" in clinics
+    assert "48 to 72" not in clinics
+    assert "real estate agents" in home
+    assert "real estate" not in clinics.lower()
 
 
 def test_broken_html_fails(tmp_path: Path) -> None:
@@ -140,6 +161,72 @@ def test_broken_local_asset_fails(tmp_path: Path) -> None:
     result = run_verify(tmp_path, "--skip-browser", "--check", "links")
     assert result.returncode == 1
     assert "broken local asset: missing-page/" in result.stdout
+
+
+def test_beat_label_wrap_fails(tmp_path: Path) -> None:
+    write_clean_site(tmp_path)
+    (tmp_path / "clinics").mkdir()
+    (tmp_path / "clinics" / "index.html").write_text(
+        """<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Clinics wrap fixture</title>
+  <style>
+    body { margin: 0; font: 16px/1.6 monospace; }
+    .engine__copy { display: grid; grid-template-columns: 4.5rem minmax(0, 1fr); }
+    .engine__hour { margin: 0; overflow-wrap: break-word; }
+  </style>
+</head>
+<body>
+  <main>
+    <div class="engine__copy"><p class="engine__hour">Request</p><p>One</p></div>
+    <div class="engine__copy"><p class="engine__hour">Page</p><p>Two</p></div>
+    <div class="engine__copy"><p class="engine__hour">Follow-up</p><p>Three</p></div>
+    <div class="engine__copy"><p class="engine__hour">Calendar</p><p>Four</p></div>
+  </main>
+</body>
+</html>
+""",
+        encoding="utf-8",
+    )
+    result = run_verify(tmp_path, "--check", "layout")
+    assert result.returncode == 1, result.stdout + result.stderr
+    assert "beat label" in result.stdout
+    assert "Calendar" in result.stdout
+    assert "wraps" in result.stdout
+
+
+def test_trades_paragraph_gap_fails(tmp_path: Path) -> None:
+    write_clean_site(tmp_path)
+    (tmp_path / "trades").mkdir()
+    (tmp_path / "trades" / "index.html").write_text(
+        """<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Trades gap fixture</title>
+  <style>
+    body { margin: 0; font-family: sans-serif; }
+    p { margin: 0; }
+  </style>
+</head>
+<body>
+  <main>
+    <p>First trades paragraph.</p>
+    <p>Second trades paragraph.</p>
+  </main>
+</body>
+</html>
+""",
+        encoding="utf-8",
+    )
+    result = run_verify(tmp_path, "--check", "layout")
+    assert result.returncode == 1, result.stdout + result.stderr
+    assert "consecutive paragraphs" in result.stdout
+    assert "0.0px gap" in result.stdout or "0px gap" in result.stdout
 
 
 def test_overflow_320_fails(tmp_path: Path) -> None:

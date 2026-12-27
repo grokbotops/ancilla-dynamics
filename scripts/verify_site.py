@@ -25,12 +25,30 @@ from typing import Callable, Iterable
 from urllib.parse import unquote, urlparse
 
 BOOKING_URL = "https://calendar.app.google/orfJh9ZgSDmi8wMP6"
-SITE_PAGES = ("index.html", "privacy/index.html", "terms/index.html")
+SITE_PAGES = (
+    "index.html",
+    "clinics/index.html",
+    "trades/index.html",
+    "privacy/index.html",
+    "terms/index.html",
+)
+REDESIGN_PAGES = ("index.html", "clinics/index.html", "trades/index.html")
+REQUIRED_REDESIGN_FILES = (
+    "clinics/index.html",
+    "trades/index.html",
+    "assets/styles.css",
+    "assets/motion.js",
+    "assets/fonts/archivo-latin-var.woff2",
+    "assets/fonts/plex-mono-400-latin.woff2",
+)
 PROTECTED_NONEMPTY = ("CNAME", "privacy/index.html", "terms/index.html")
 PROTECTED_PRESENT = (".nojekyll",)
 SKIP_DIR_NAMES = {".git", ".cursor", ".github", "tests", "scripts", "__pycache__"}
 VIEWPORTS = ((320, 800), (1280, 800))
+LABEL_VIEWPORTS = ((320, 800), (375, 800), (1280, 800))
 OVERFLOW_SLACK_PX = 8
+BEAT_LABELS = ("Request", "Page", "Follow-up", "Calendar")
+MIN_PARAGRAPH_GAP_PX = 8
 BRAND_FONTS = ("Archivo", "IBM Plex Mono")
 BRAND_COLORS = ("#0B0F14", "#1B2229", "#E8E2D6", "#7EB8C9")
 
@@ -453,17 +471,77 @@ def check_redesign(root: Path, pages: list[PageDoc], opts: Options) -> list[Find
     if not opts.strict_redesign:
         return []
     findings: list[Finding] = []
-    index = next((page for page in pages if page.rel == "index.html"), None)
-    if index is None:
-        findings.append(Finding("redesign", "index.html", "homepage missing for strict redesign checks"))
-        return findings
-    raw = index.raw
-    for font in BRAND_FONTS:
-        if font not in raw:
-            findings.append(Finding("redesign", "index.html", f"missing brand font {font}"))
-    for color in BRAND_COLORS:
-        if color.lower() not in raw.lower():
-            findings.append(Finding("redesign", "index.html", f"missing brand color {color}"))
+    by_rel = {page.rel: page for page in pages}
+    for rel in REQUIRED_REDESIGN_FILES:
+        path = root / rel
+        if not path.is_file() or path.stat().st_size == 0:
+            findings.append(Finding("redesign", rel, "missing redesign file"))
+    styles = root / "assets" / "styles.css"
+    style_text = styles.read_text(encoding="utf-8") if styles.is_file() else ""
+    for rel in REDESIGN_PAGES:
+        page = by_rel.get(rel)
+        if page is None:
+            findings.append(Finding("redesign", rel, "missing redesign page"))
+            continue
+        haystack = f"{page.raw}\n{style_text}"
+        for font in BRAND_FONTS:
+            if font not in haystack:
+                findings.append(Finding("redesign", rel, f"missing brand font {font}"))
+        for color in BRAND_COLORS:
+            if color.lower() not in haystack.lower():
+                findings.append(Finding("redesign", rel, f"missing brand color {color}"))
+    index = by_rel.get("index.html")
+    clinics = by_rel.get("clinics/index.html")
+    trades = by_rel.get("trades/index.html")
+    if index is not None:
+        required_home = (
+            'href="/trades/#text-program-heading"',
+            "Front Desk Alerts SMS disclosures live on",
+            "We also build lead capture pages, follow-up workflows, and booking automations for real estate agents inside their own GoHighLevel account.",
+        )
+        for needle in required_home:
+            if needle not in index.raw:
+                findings.append(Finding("redesign", "index.html", f"missing locked homepage string: {needle}"))
+        if "calendar.app.google" in index.raw:
+            findings.append(Finding("redesign", "index.html", "homepage must keep booking off the front door"))
+    if clinics is not None:
+        required_clinics = (
+            BOOKING_URL,
+            "2 to 3 business days",
+            "An email or SMS follow-up built with test data, without viewing or using Protected Health Information (PHI).",
+            "We work inside your own GoHighLevel account, so your account stays yours with nothing to migrate.",
+            "Our build work stays out of patient records",
+            "Two separate areas. Our build work stays in pages and automations and does not go into patient records.",
+            "Request",
+            "Follow-up",
+            "Calendar",
+        )
+        visible_clinics = " ".join(clinics.parser.visible_text().split())
+        for needle in required_clinics:
+            if needle not in clinics.raw and needle not in visible_clinics:
+                findings.append(Finding("redesign", "clinics/index.html", f"missing locked clinics string: {needle}"))
+        banned_clinics = (
+            "48 to 72",
+            "waiting weeks",
+            "You own your data",
+            "real estate",
+            "An email or SMS follow-up, set up without accessing or handling Protected Health Information (PHI).",
+        )
+        visible = clinics.parser.visible_text()
+        for needle in banned_clinics:
+            if needle.lower() in clinics.raw.lower() or needle.lower() in visible.lower():
+                findings.append(Finding("redesign", "clinics/index.html", f"banned clinics string: {needle}"))
+        if clinics.raw.count(BOOKING_URL) < 2:
+            findings.append(Finding("redesign", "clinics/index.html", "both Book a call buttons must use the locked booking URL"))
+    if trades is not None:
+        if 'id="text-program-heading"' not in trades.raw:
+            findings.append(Finding("redesign", "trades/index.html", "missing #text-program-heading anchor"))
+        if "855-912-9499" not in trades.raw:
+            findings.append(Finding("redesign", "trades/index.html", "missing Front Desk Alerts phone disclosure"))
+    served = " ".join(page.raw for page in pages)
+    for banned in ("Serenadi", "Serena", "48 to 72 business hours"):
+        if banned.lower() in served.lower():
+            findings.append(Finding("redesign", ".", f"banned served string: {banned}"))
     return findings
 
 
@@ -594,6 +672,144 @@ def check_overflow(root: Path, pages: list[PageDoc], opts: Options) -> list[Find
     return findings
 
 
+_LABEL_LAYOUT_JS = """() => {
+  const labels = [...document.querySelectorAll('.engine__hour, .engine__mark')];
+  return labels.flatMap((el) => {
+    const style = getComputedStyle(el);
+    if (style.display === 'none' || style.visibility === 'hidden' || el.getClientRects().length === 0) {
+      return [];
+    }
+    const range = document.createRange();
+    range.selectNodeContents(el);
+    const rects = [...range.getClientRects()].filter((rect) => rect.width > 0 && rect.height > 0);
+    return [{
+      text: (el.textContent || '').trim(),
+      className: el.className,
+      lineCount: rects.length,
+      scrollWidth: el.scrollWidth,
+      clientWidth: el.clientWidth
+    }];
+  });
+}"""
+
+_PARAGRAPH_GAP_JS = """() => {
+  const pairs = [];
+  for (const paragraph of document.querySelectorAll('main p')) {
+    const next = paragraph.nextElementSibling;
+    if (!next || next.tagName !== 'P') continue;
+    const first = paragraph.getBoundingClientRect();
+    const second = next.getBoundingClientRect();
+    pairs.push({
+      first: (paragraph.textContent || '').trim().slice(0, 48),
+      second: (next.textContent || '').trim().slice(0, 48),
+      gap: second.top - first.bottom
+    });
+  }
+  return pairs;
+}"""
+
+
+def check_layout(root: Path, pages: list[PageDoc], opts: Options) -> list[Finding]:
+    if opts.skip_browser:
+        return []
+    findings: list[Finding] = []
+    try:
+        from playwright.sync_api import sync_playwright
+    except ImportError:
+        return [Finding("layout", ".", "playwright is not installed")]
+
+    by_rel = {page.rel for page in pages}
+    port = _free_port()
+    server = _serve(root, port)
+    try:
+        with sync_playwright() as playwright:
+            browser = playwright.chromium.launch(headless=True)
+            try:
+                if "clinics/index.html" in by_rel:
+                    url = _page_url(port, "clinics/index.html")
+                    for width, height in LABEL_VIEWPORTS:
+                        context = browser.new_context(viewport={"width": width, "height": height})
+                        page = context.new_page()
+                        try:
+                            page.goto(url, wait_until="load", timeout=15000)
+                            page.evaluate("async () => { await document.fonts.ready; }")
+                            labels = page.evaluate(_LABEL_LAYOUT_JS)
+                        except Exception as exc:
+                            findings.append(
+                                Finding("layout", "clinics/index.html", f"{width}x{height} label check failed: {exc}")
+                            )
+                            context.close()
+                            continue
+                        found = {item["text"] for item in labels}
+                        for expected in BEAT_LABELS:
+                            if expected not in found:
+                                findings.append(
+                                    Finding(
+                                        "layout",
+                                        "clinics/index.html",
+                                        f"{width}x{height} missing visible beat label {expected}",
+                                    )
+                                )
+                        for item in labels:
+                            text = item["text"]
+                            if item["lineCount"] != 1:
+                                findings.append(
+                                    Finding(
+                                        "layout",
+                                        "clinics/index.html",
+                                        f"{width}x{height} beat label {text!r} wraps onto {item['lineCount']} lines",
+                                    )
+                                )
+                            if item["scrollWidth"] > item["clientWidth"] + 1:
+                                findings.append(
+                                    Finding(
+                                        "layout",
+                                        "clinics/index.html",
+                                        f"{width}x{height} beat label {text!r} overflows its box",
+                                    )
+                                )
+                        context.close()
+                if "trades/index.html" in by_rel:
+                    url = _page_url(port, "trades/index.html")
+                    for width, height in VIEWPORTS:
+                        context = browser.new_context(viewport={"width": width, "height": height})
+                        page = context.new_page()
+                        try:
+                            page.goto(url, wait_until="load", timeout=15000)
+                            page.evaluate("async () => { await document.fonts.ready; }")
+                            pairs = page.evaluate(_PARAGRAPH_GAP_JS)
+                        except Exception as exc:
+                            findings.append(
+                                Finding("layout", "trades/index.html", f"{width}x{height} paragraph check failed: {exc}")
+                            )
+                            context.close()
+                            continue
+                        if not pairs:
+                            findings.append(
+                                Finding(
+                                    "layout",
+                                    "trades/index.html",
+                                    f"{width}x{height} found no consecutive paragraphs to measure",
+                                )
+                            )
+                        for pair in pairs:
+                            if pair["gap"] < MIN_PARAGRAPH_GAP_PX:
+                                findings.append(
+                                    Finding(
+                                        "layout",
+                                        "trades/index.html",
+                                        f"{width}x{height} consecutive paragraphs have {pair['gap']:.1f}px gap",
+                                    )
+                                )
+                        context.close()
+            finally:
+                browser.close()
+    finally:
+        server.shutdown()
+        server.server_close()
+    return findings
+
+
 CHECKS: dict[str, Callable[[Path, list[PageDoc], Options], list[Finding]]] = {
     "protected": check_protected,
     "html": check_html_structure,
@@ -602,6 +818,7 @@ CHECKS: dict[str, Callable[[Path, list[PageDoc], Options], list[Finding]]] = {
     "legal": check_legal,
     "redesign": check_redesign,
     "overflow": check_overflow,
+    "layout": check_layout,
 }
 
 
