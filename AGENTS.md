@@ -1,0 +1,69 @@
+# Ancilla Dynamics agent rules
+
+This repository is the public site for Ancilla Dynamics LLC. Read this file before you edit anything. The live pages on `main` stay byte-identical until a later change is explicitly scoped to rebuild them.
+
+## Brand and design lock
+
+Use these values on any homepage redesign. Do not invent a second palette or a second font pair.
+
+- Fonts. `Archivo` for text. `IBM Plex Mono` for labels and code.
+- Palette. Ink `#0B0F14`. Gunmetal `#1B2229`. Stone `#E8E2D6`. Lumen `#7EB8C9`.
+- Color rule. 60-30-10. About 60 percent ink or stone field, 30 percent gunmetal structure, 10 percent lumen accent.
+- Location and support. Houston, TX and remote. Every build includes post-launch support.
+- Booking link. `https://calendar.app.google/orfJh9ZgSDmi8wMP6`
+
+The current `main` homepage still uses the older Humble, TX copy, system fonts, and email contact. That legacy copy is allowed until a redesign PR is scoped. `python3 scripts/verify_site.py` passes on that live site. Pass `--require-booking-link` or `--strict-redesign` when the redesign lands.
+
+## Legal rules (Alex Spiro)
+
+- Never use `"HIPAA-compliant AI"` badges or claims.
+- Never promise guaranteed patient or revenue numbers.
+- State plainly that Ancilla builds GoHighLevel pages and workflows under a signed BAA with zero-PHI handling.
+- Publish a client example only after written client OK, and only with zero PHI and zero coaching-group branding.
+
+## Verification rules and hard stops
+
+- Every PR runs `python3 scripts/verify_site.py` and keeps the proof before Klaus reviews.
+- Repeat mistakes become automated checks first. Follow `/correct`. Try architecture, then lint, static analysis, or CI, then behavior tests that fail on a real mistake, then this rule-to-enforcer table.
+- Never overwrite `CNAME`, `.nojekyll`, `privacy/index.html`, or `terms/index.html` unless the task explicitly scopes that file.
+- Proof before done. Never push to `main`. Never force-push. Never commit secrets. Never invent client testimonials, licenses, or reviews.
+
+## Current live site
+
+`main` at the verification-harness baseline contains five site files.
+
+- `.nojekyll` (empty on purpose, GitHub Pages skips Jekyll)
+- `CNAME` (`ancilladynamics.com`)
+- `index.html`
+- `privacy/index.html`
+- `terms/index.html`
+
+Default verify checks HTML structure, local and external links, 320px and 1280px overflow, banned AI copy, legal-prohibited phrases, and protected-file presence. The booking URL is checked whenever it appears. It is required only with `--require-booking-link` or `--strict-redesign`.
+
+## Rule-to-enforcer table
+
+| Rule | Enforcer |
+| --- | --- |
+| Valid doctype, `<html lang>`, `<title>`, viewport, parseable HTML, no empty links or buttons, non-empty image `alt` | `scripts/verify_site.py` (`html`), `tests/test_verify_site.py`, `.github/workflows/ci.yml` |
+| Local `href` and `src` resolve on disk. External URLs are well formed. Booking URL is exact when present | `scripts/verify_site.py` (`links`), `tests/test_verify_site.py`, `.github/workflows/ci.yml` |
+| Booking link required on redesign | `scripts/verify_site.py --require-booking-link` or `--strict-redesign` |
+| No horizontal overflow at 320x800 or 1280x800. No console or page errors | `scripts/verify_site.py` (`overflow`), `tests/test_verify_site.py`, `.github/workflows/ci.yml` |
+| No em dash or en dash as prose punctuation. No AI filler. No placeholder text | `scripts/verify_site.py` (`copy`), `tests/test_verify_site.py`, `.github/workflows/ci.yml` |
+| No `HIPAA-compliant AI`, guaranteed patients, guaranteed revenue, guaranteed ROI, guaranteed leads, or `100% HIPAA` | `scripts/verify_site.py` (`legal`), `tests/test_verify_site.py`, `.github/workflows/ci.yml` |
+| `.nojekyll`, `CNAME`, `privacy/index.html`, and `terms/index.html` stay present. HTML legal pages and `CNAME` stay non-empty | `scripts/verify_site.py` (`protected`), `tests/test_verify_site.py`, `.github/workflows/ci.yml` |
+| Redesign uses Archivo, IBM Plex Mono, and the locked palette | `AGENTS.md` judgment until redesign. Then `scripts/verify_site.py --strict-redesign` |
+| 60-30-10 color use, Houston and remote support, GHL plus signed BAA wording, client-example permission | `AGENTS.md` judgment. Klaus review. Not machine-checked on the legacy homepage |
+| Every PR runs the verify script with proof before review | `.cursor/skills/verify-site/SKILL.md`, `.github/workflows/ci.yml` |
+| Repeat mistakes become automated checks | `/correct` process in this file. New checks land in `scripts/verify_site.py` and `tests/test_verify_site.py` |
+| Do not overwrite protected site files unless scoped | `AGENTS.md` hard stop. Diff review. Protected-file presence check |
+| No secrets in git | `.github/workflows/ci.yml` gitleaks job step |
+| No push to `main`, no force-push, no invented testimonials | `AGENTS.md` hard stop. Human review |
+
+## Commands
+
+```bash
+python3 -m pip install -r requirements-dev.txt
+python3 -m playwright install chromium
+python3 -m pytest -q tests/test_verify_site.py
+python3 scripts/verify_site.py
+```
