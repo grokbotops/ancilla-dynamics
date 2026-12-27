@@ -1,0 +1,243 @@
+from __future__ import annotations
+
+import subprocess
+import sys
+from pathlib import Path
+
+import pytest
+
+ROOT = Path(__file__).resolve().parents[1]
+SCRIPT = ROOT / "scripts" / "verify_site.py"
+
+CLEAN_INDEX = """<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Clean fixture</title>
+  <style>
+    body { margin: 0; font-family: sans-serif; }
+    main { max-width: 40rem; margin: 0 auto; padding: 1rem; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Ancilla Dynamics</h1>
+    <p>Software for local shops. Email <a href="mailto:contact@ancilladynamics.com">contact</a>.</p>
+    <p><a href="privacy/">Privacy</a> and <a href="terms/">SMS terms</a>.</p>
+    <p><a href="https://ancilladynamics.com/">https://ancilladynamics.com/</a></p>
+    <p><img src="logo.png" alt="Ancilla Dynamics mark"></p>
+  </main>
+</body>
+</html>
+"""
+
+CLEAN_PRIVACY = """<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Privacy</title>
+</head>
+<body>
+  <p><a href="../">Home</a></p>
+  <p>Privacy policy for Ancilla Dynamics.</p>
+</body>
+</html>
+"""
+
+CLEAN_TERMS = """<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>SMS terms</title>
+</head>
+<body>
+  <p><a href="../">Home</a></p>
+  <p>SMS terms for Ancilla Dynamics.</p>
+</body>
+</html>
+"""
+
+# 1x1 PNG
+PNG_BYTES = (
+    b"\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR\x00\x00\x00\x01\x00\x00\x00\x01"
+    b"\x08\x06\x00\x00\x00\x1f\x15\xc4\x89\x00\x00\x00\nIDATx\x9cc\x00\x01"
+    b"\x00\x00\x05\x00\x01\r\n-\xb4\x00\x00\x00\x00IEND\xaeB`\x82"
+)
+
+
+def write_clean_site(root: Path) -> Path:
+    (root / "privacy").mkdir(parents=True)
+    (root / "terms").mkdir(parents=True)
+    (root / ".nojekyll").write_text("", encoding="utf-8")
+    (root / "CNAME").write_text("ancilladynamics.com\n", encoding="utf-8")
+    (root / "index.html").write_text(CLEAN_INDEX, encoding="utf-8")
+    (root / "privacy" / "index.html").write_text(CLEAN_PRIVACY, encoding="utf-8")
+    (root / "terms" / "index.html").write_text(CLEAN_TERMS, encoding="utf-8")
+    (root / "logo.png").write_bytes(PNG_BYTES)
+    return root
+
+
+def run_verify(root: Path, *extra: str) -> subprocess.CompletedProcess[str]:
+    cmd = [sys.executable, str(SCRIPT), "--root", str(root), *extra]
+    return subprocess.run(cmd, check=False, capture_output=True, text=True)
+
+
+def test_clean_fixture_passes(tmp_path: Path) -> None:
+    write_clean_site(tmp_path)
+    result = run_verify(tmp_path)
+    assert result.returncode == 0, result.stdout + result.stderr
+    assert "PASS" in result.stdout
+
+
+def test_live_main_site_passes() -> None:
+    result = run_verify(ROOT)
+    assert result.returncode == 0, result.stdout + result.stderr
+    assert "PASS" in result.stdout
+
+
+def test_require_booking_link_fails_on_current_main() -> None:
+    result = run_verify(ROOT, "--require-booking-link", "--skip-browser")
+    assert result.returncode == 1
+    assert "missing booking link" in result.stdout
+
+
+def test_broken_html_fails(tmp_path: Path) -> None:
+    write_clean_site(tmp_path)
+    (tmp_path / "index.html").write_text(
+        "<html><head></head><body><p>No doctype, lang, title, or viewport.</p></body></html>\n",
+        encoding="utf-8",
+    )
+    result = run_verify(tmp_path, "--skip-browser", "--check", "html")
+    assert result.returncode == 1
+    out = result.stdout
+    assert "missing <!DOCTYPE html>" in out
+    assert "missing <html lang>" in out
+    assert "missing or empty <title>" in out
+    assert 'missing <meta name="viewport">' in out
+
+
+def test_empty_link_and_missing_alt_fail(tmp_path: Path) -> None:
+    write_clean_site(tmp_path)
+    html = CLEAN_INDEX.replace(
+        '<p><img src="logo.png" alt="Ancilla Dynamics mark"></p>',
+        '<p><a href=""></a><button></button><img src="logo.png" alt=""></p>',
+    )
+    (tmp_path / "index.html").write_text(html, encoding="utf-8")
+    result = run_verify(tmp_path, "--skip-browser", "--check", "html")
+    assert result.returncode == 1
+    assert "empty link" in result.stdout
+    assert "empty button" in result.stdout
+    assert "img missing non-empty alt" in result.stdout
+
+
+def test_broken_local_asset_fails(tmp_path: Path) -> None:
+    write_clean_site(tmp_path)
+    html = CLEAN_INDEX.replace('href="privacy/"', 'href="missing-page/"')
+    (tmp_path / "index.html").write_text(html, encoding="utf-8")
+    result = run_verify(tmp_path, "--skip-browser", "--check", "links")
+    assert result.returncode == 1
+    assert "broken local asset: missing-page/" in result.stdout
+
+
+def test_overflow_320_fails(tmp_path: Path) -> None:
+    write_clean_site(tmp_path)
+    html = CLEAN_INDEX.replace(
+        "<main>",
+        '<main><div style="width:800px;height:20px;background:#000"></div>',
+    )
+    (tmp_path / "index.html").write_text(html, encoding="utf-8")
+    result = run_verify(tmp_path, "--check", "overflow")
+    assert result.returncode == 1, result.stdout + result.stderr
+    assert "320x800" in result.stdout
+    assert "overflow" in result.stdout
+
+
+def test_banned_ai_copy_fails(tmp_path: Path) -> None:
+    write_clean_site(tmp_path)
+    html = CLEAN_INDEX.replace(
+        "Software for local shops.",
+        "We delve into a tapestry of seamless synergy to elevate your shop.",
+    )
+    (tmp_path / "index.html").write_text(html, encoding="utf-8")
+    result = run_verify(tmp_path, "--skip-browser", "--check", "copy")
+    assert result.returncode == 1
+    assert "banned AI copy: delve" in result.stdout
+    assert "banned AI copy: tapestry" in result.stdout
+
+
+def test_em_dash_and_placeholder_fail(tmp_path: Path) -> None:
+    write_clean_site(tmp_path)
+    html = CLEAN_INDEX.replace(
+        "Software for local shops.",
+        "Software for local shops \u2014 Lorem ipsum TODO TBD.",
+    )
+    (tmp_path / "index.html").write_text(html, encoding="utf-8")
+    result = run_verify(tmp_path, "--skip-browser", "--check", "copy")
+    assert result.returncode == 1
+    assert "banned dash character" in result.stdout
+    assert "placeholder text" in result.stdout
+
+
+@pytest.mark.parametrize(
+    "phrase",
+    [
+        "HIPAA-compliant AI",
+        "HIPAA compliant AI",
+        "guaranteed patients",
+        "guaranteed revenue",
+        "guaranteed ROI",
+        "guaranteed leads",
+        "100% HIPAA",
+    ],
+)
+def test_legal_phrases_fail(tmp_path: Path, phrase: str) -> None:
+    write_clean_site(tmp_path)
+    html = CLEAN_INDEX.replace("Software for local shops.", f"Our product is {phrase}.")
+    (tmp_path / "index.html").write_text(html, encoding="utf-8")
+    result = run_verify(tmp_path, "--skip-browser", "--check", "legal")
+    assert result.returncode == 1
+    assert "prohibited phrase" in result.stdout
+    assert phrase.lower() in result.stdout.lower()
+
+
+def test_missing_protected_file_fails(tmp_path: Path) -> None:
+    write_clean_site(tmp_path)
+    (tmp_path / "CNAME").unlink()
+    result = run_verify(tmp_path, "--skip-browser", "--check", "protected")
+    assert result.returncode == 1
+    assert "missing protected file" in result.stdout
+    assert "CNAME" in result.stdout
+
+
+def test_empty_privacy_fails(tmp_path: Path) -> None:
+    write_clean_site(tmp_path)
+    (tmp_path / "privacy" / "index.html").write_text("", encoding="utf-8")
+    result = run_verify(tmp_path, "--skip-browser", "--check", "protected")
+    assert result.returncode == 1
+    assert "protected file is empty" in result.stdout
+
+
+def test_booking_link_accepted_when_present(tmp_path: Path) -> None:
+    write_clean_site(tmp_path)
+    html = CLEAN_INDEX.replace(
+        "</main>",
+        '<p><a href="https://calendar.app.google/orfJh9ZgSDmi8wMP6">Book a call</a></p></main>',
+    )
+    (tmp_path / "index.html").write_text(html, encoding="utf-8")
+    result = run_verify(tmp_path, "--skip-browser", "--require-booking-link")
+    assert result.returncode == 0, result.stdout + result.stderr
+
+
+def test_wrong_booking_link_fails(tmp_path: Path) -> None:
+    write_clean_site(tmp_path)
+    html = CLEAN_INDEX.replace(
+        "</main>",
+        '<p><a href="https://calendar.app.google/not-the-locked-link">Book a call</a></p></main>',
+    )
+    (tmp_path / "index.html").write_text(html, encoding="utf-8")
+    result = run_verify(tmp_path, "--skip-browser", "--check", "links")
+    assert result.returncode == 1
+    assert "booking URL must be" in result.stdout
