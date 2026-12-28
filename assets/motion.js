@@ -1,8 +1,9 @@
 // Ancilla Dynamics V2 motion.
-// 1. Reveals and header color.
-// 2. Living 3D deep-space galaxy particle field with 4 morphing formations + Halo slipspace portal entrance.
-// 3. One fixed, centered living Guardian film canvas from 0% to 100% scroll, with slow ~4.6s human breath
-//    and weighty magnetic grab-and-move physics (Android touch-scroll safe).
+// 1. Reveals and translucent Ink header.
+// 2. Full-bleed Abyssal-inspired 3D deep-space galaxy particle + volumetric nebula field (100% dark space, 0-100% scroll).
+// 3. Dedicated Halo Guardian slipspace entrance portal canvas (fully cleared & unmounted after ~2.4s).
+// 4. Single fixed, centered living Guardian film canvas (0-100% scroll) with ~4.6s human breath
+//    and localized body-part deformable spring-mesh grab (Android touch-scroll safe).
 
 const root = document.documentElement;
 const $ = (selector, from = document) => from.querySelector(selector);
@@ -18,11 +19,27 @@ const isHome = location.pathname === "/" || location.pathname === "/index.html";
 
 const header = $(".site-header");
 const galaxyCanvas = $("#galaxy-canvas");
+const portalCanvas = $("#portal-canvas");
 const filmCanvas = $("#hero-film-canvas");
 const hero = $(".opening");
 const heroStage = $(".opening__stage");
 const heroCopy = $(".opening__copy");
 const berth = $(".berth");
+
+// Cap backing store <= 1920px so GPU-accelerated 2D canvases never split across Skia partial-damage tiles on 1440p/4K screens
+function safeRatio() {
+  const maxDim = Math.max(innerWidth || 1, innerHeight || 1);
+  return Math.min(devicePixelRatio || 1, 1.5, 1920 / maxDim);
+}
+
+function hardClear(ctx, canvas) {
+  ctx.save();
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.globalCompositeOperation = "source-over";
+  ctx.globalAlpha = 1;
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  ctx.restore();
+}
 
 /* ---------- Reveals ---------- */
 
@@ -33,59 +50,85 @@ const revealer = new IntersectionObserver((entries) => entries.forEach((entry) =
 }), { rootMargin: "0px 0px -8% 0px" });
 $$("[data-reveal], .ledger > li").forEach((el) => revealer.observe(el));
 
-/* ---------- The Guardian's calm resting-human clock (~4.6s full breath cycle) ---------- */
+/* ---------- The Guardian's calm, clearly visible resting-human clock (~4.6s full breath cycle) ---------- */
 
-let playing = !reduce; // with reduced motion the Guardian rests until someone presses "Play motion"
+let playing = !reduce;
 const life = { clock: 0, last: 0 };
 
-const BREATH_PERIOD = 4.6; // seconds per full calm seated human breath
+const BREATH_PERIOD = 4.6;
 function humanBreath(t) {
-  const phase = ((t % BREATH_PERIOD) + BREATH_PERIOD) % BREATH_PERIOD / BREATH_PERIOD;
-  // Natural asymmetric breath: ~1.93s steady inhale, ~2.67s relaxed exhale
+  const phase = (((t % BREATH_PERIOD) + BREATH_PERIOD) % BREATH_PERIOD) / BREATH_PERIOD;
   if (phase < 0.42) return 0.5 - 0.5 * Math.cos((Math.PI * phase) / 0.42);
   return 0.5 + 0.5 * Math.cos((Math.PI * (phase - 0.42)) / 0.58);
 }
 
-// Heavy, grounded chest expansion and slow ~9.2s hover drift (never twitchy or bouncy)
-const breath = () => 1.0 + 0.012 * humanBreath(life.clock);
-const lift = () => 0.009 * Math.sin(life.clock * ((2 * Math.PI) / (BREATH_PERIOD * 2)));
+const breath = () => 1.0 + 0.032 * humanBreath(life.clock);
+const lift = () => 0.022 * (humanBreath(life.clock) - 0.5) + 0.008 * Math.sin(life.clock * (Math.PI / BREATH_PERIOD));
 
-/* ---------- Halo Guardian Slipspace Jump Entrance (~2.4s on / initial load) ---------- */
+/* ---------- Halo Guardian Slipspace Jump Entrance (~2.4s on / initial load, dedicated #portal-canvas) ---------- */
 
 const PORTAL_DURATION = 2.4;
 const portal = {
+  ctx: null,
+  w: 0,
+  h: 0,
+  ratio: 1,
   active: isHome && !reduce,
   t: isHome && !reduce ? 0 : PORTAL_DURATION,
   done: !(isHome && !reduce),
   started: false,
+  startMs: 0,
 };
 
-// Deterministic pseudo-random helper for crisp lightning tendril geometry
 function hash(n) {
   const x = Math.sin(n * 127.1 + 311.7) * 43758.5453123;
   return x - Math.floor(x);
+}
+
+function resizePortal() {
+  if (!portalCanvas || portal.done) return;
+  const ratio = safeRatio();
+  const w = Math.max(1, Math.round(innerWidth * ratio));
+  const h = Math.max(1, Math.round(innerHeight * ratio));
+  if (portalCanvas.width === w && portalCanvas.height === h) return;
+  portalCanvas.width = w;
+  portalCanvas.height = h;
+  portal.w = w;
+  portal.h = h;
+  portal.ratio = ratio;
+}
+
+function teardownPortal() {
+  portal.active = false;
+  portal.done = true;
+  if (!portalCanvas) return;
+  if (portal.ctx && portalCanvas.width && portalCanvas.height) {
+    hardClear(portal.ctx, portalCanvas);
+  }
+  portalCanvas.width = 0;
+  portalCanvas.height = 0;
+  portalCanvas.style.opacity = "0";
+  portalCanvas.style.display = "none";
+  portal.w = 0;
+  portal.h = 0;
 }
 
 function portalMetrics(t) {
   if (portal.done || t >= PORTAL_DURATION) {
     return { active: false, voidR: 0, ringAlpha: 0, tendrilAlpha: 0, flash: 0, shockR: 0, shockAlpha: 0, guardianScale: 1, guardianAlpha: 1, auraAlpha: 0 };
   }
-  // Beat 1: Black-hole void tears open (0.00 -> 0.65s), holds (0.65 -> 1.38s), collapses behind Guardian (1.38 -> 2.22s)
   const openU = smooth(t / 0.65);
   const closeU = smooth((t - 1.38) / 0.84);
   const voidR = openU * (1 - closeU);
 
-  // Beat 2: Purple & blue plasma ring + jagged fractured-glass tendrils
   const ringAlpha = smooth(t / 0.35) * (1 - smooth((t - 1.55) / 0.72));
   const tendrilAlpha = smooth((t - 0.25) / 0.35) * (1 - smooth((t - 1.35) / 0.55));
 
-  // Beat 3: Peak white-blue flash + expanding shockwave around t = 1.12s
   const flash = Math.exp(-Math.pow((t - 1.12) / 0.16, 2));
   const shockU = clamp((t - 0.96) / 0.78);
   const shockR = 0.45 + 2.55 * (1 - Math.pow(1 - shockU, 2.4));
-  const shockAlpha = shockU > 0 && shockU < 1 ? Math.sin(Math.PI * Math.pow(shockU, 0.7)) * 0.95 : 0;
+  const shockAlpha = shockU > 0 && shockU < 1 ? Math.sin(Math.PI * Math.pow(shockU, 0.7)) * 0.92 : 0;
 
-  // Guardian glides forward out of the black-hole center (0.72 -> 1.98s) in a cool blue aura
   const emergeU = clamp((t - 0.72) / 1.26);
   const emergeEase = 1 - Math.pow(1 - emergeU, 3);
   const guardianScale = lerp(0.16, 1.0, emergeEase);
@@ -95,25 +138,180 @@ function portalMetrics(t) {
   return { active: true, voidR, ringAlpha, tendrilAlpha, flash, shockR, shockAlpha, guardianScale, guardianAlpha, auraAlpha };
 }
 
-/* ---------- Page geometry. Measured on resize, read on every frame ---------- */
+function drawPortal(pose, pm) {
+  if (!portalCanvas || !portal.ctx) return;
+  if (!pm.active) {
+    if (!portal.done) teardownPortal();
+    return;
+  }
+  if (!portal.w || !portal.h) resizePortal();
+  const ctx = portal.ctx;
+  const ratio = portal.ratio;
+  const w = portal.w, h = portal.h;
 
-const EMBLEM_RATIO = 0.52; // width / height, with a little air
+  hardClear(ctx, portalCanvas);
 
-const page = { w: 0, h: 0, head: 0, wide: false, size: 0, mid: 0, maxScroll: 1, tides: [], words: [], berth: null, hero: null };
+  const cx = pose.x * ratio;
+  const cy = pose.y * ratio;
+  const maxR = Math.min(w, h) * (page.wide ? 0.23 : 0.28);
+  const r = maxR * pm.voidR;
+
+  ctx.save();
+
+  // 1. Deep violet & cyan slipspace corona
+  if (pm.ringAlpha > 0.01 && r > 4) {
+    const corona = ctx.createRadialGradient(cx, cy, r * 0.70, cx, cy, r * 2.25);
+    corona.addColorStop(0, "rgba(128, 76, 236, 0)");
+    corona.addColorStop(0.24, `rgba(128, 76, 236, ${(0.60 * pm.ringAlpha).toFixed(3)})`);
+    corona.addColorStop(0.48, `rgba(96, 182, 224, ${(0.38 * pm.ringAlpha).toFixed(3)})`);
+    corona.addColorStop(0.76, `rgba(72, 42, 148, ${(0.14 * pm.ringAlpha).toFixed(3)})`);
+    corona.addColorStop(1, "rgba(72, 42, 148, 0)");
+    ctx.fillStyle = corona;
+    ctx.beginPath();
+    ctx.arc(cx, cy, r * 2.25, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  // 2. Jagged fractured-glass lightning tendrils crackling outward
+  if (pm.tendrilAlpha > 0.01 && r > 6) {
+    const stepTick = Math.floor(portal.t * 14);
+    const tendrilCount = 16;
+    ctx.lineCap = "round";
+    ctx.lineJoin = "miter";
+
+    for (let i = 0; i < tendrilCount; i++) {
+      const baseAng = (i / tendrilCount) * Math.PI * 2 + portal.t * 0.35 + (hash(i * 3 + stepTick * 0.41) - 0.5) * 0.24;
+      const len = r * (0.75 + hash(i * 7 + stepTick) * 1.15);
+      const segments = 10;
+      const pts = [[cx + Math.cos(baseAng) * r * 0.94, cy + Math.sin(baseAng) * r * 0.94]];
+      let ang = baseAng;
+      for (let s = 1; s <= segments; s++) {
+        const frac = s / segments;
+        const kink = (hash(i * 23 + s * 11 + stepTick * 5) - 0.5) * 0.48;
+        ang = baseAng + kink * (0.35 + frac * 0.85);
+        const dist = r * 0.94 + len * frac;
+        pts.push([cx + Math.cos(ang) * dist, cy + Math.sin(ang) * dist]);
+      }
+
+      for (let s = 0; s < pts.length - 1; s++) {
+        const taper = 1 - s / (pts.length - 1);
+        const segAlpha = pm.tendrilAlpha * (0.28 + 0.72 * taper);
+
+        ctx.beginPath();
+        ctx.moveTo(pts[s][0], pts[s][1]);
+        ctx.lineTo(pts[s + 1][0], pts[s + 1][1]);
+        ctx.strokeStyle = i % 2 === 0
+          ? `rgba(148, 94, 248, ${(0.62 * segAlpha).toFixed(3)})`
+          : `rgba(116, 194, 224, ${(0.66 * segAlpha).toFixed(3)})`;
+        ctx.lineWidth = (1.2 + taper * 4.4) * ratio;
+        ctx.stroke();
+
+        ctx.strokeStyle = `rgba(235, 248, 255, ${(0.94 * segAlpha).toFixed(3)})`;
+        ctx.lineWidth = (0.5 + taper * 1.15) * ratio;
+        ctx.stroke();
+      }
+
+      if (i % 2 === 0 && pts.length > 5) {
+        const forkFrom = pts[3];
+        const fAng = baseAng + (hash(i * 31 + stepTick) > 0.5 ? 0.58 : -0.58);
+        const fLen = len * 0.38;
+        const mX = forkFrom[0] + Math.cos(fAng) * fLen * 0.52;
+        const mY = forkFrom[1] + Math.sin(fAng) * fLen * 0.52;
+        const eX = mX + Math.cos(fAng + 0.28) * fLen * 0.48;
+        const eY = mY + Math.sin(fAng + 0.28) * fLen * 0.48;
+
+        ctx.beginPath();
+        ctx.moveTo(forkFrom[0], forkFrom[1]);
+        ctx.lineTo(mX, mY);
+        ctx.lineTo(eX, eY);
+        ctx.strokeStyle = `rgba(168, 130, 255, ${(0.48 * pm.tendrilAlpha).toFixed(3)})`;
+        ctx.lineWidth = 2.0 * ratio;
+        ctx.stroke();
+        ctx.strokeStyle = `rgba(230, 246, 255, ${(0.76 * pm.tendrilAlpha).toFixed(3)})`;
+        ctx.lineWidth = 0.7 * ratio;
+        ctx.stroke();
+      }
+    }
+  }
+
+  // 3. Pitch-black void center with feathered gravitational-lensing event horizon
+  if (r > 2) {
+    const hole = ctx.createRadialGradient(cx, cy, r * 0.76, cx, cy, r * 1.18);
+    hole.addColorStop(0, "rgba(0, 0, 0, 1)");
+    hole.addColorStop(0.68, "rgba(0, 0, 0, 0.98)");
+    hole.addColorStop(0.84, `rgba(132, 82, 240, ${(0.82 * pm.ringAlpha).toFixed(3)})`);
+    hole.addColorStop(0.92, `rgba(148, 222, 248, ${(0.88 * pm.ringAlpha).toFixed(3)})`);
+    hole.addColorStop(1, "rgba(148, 222, 248, 0)");
+    ctx.fillStyle = hole;
+    ctx.beginPath();
+    ctx.arc(cx, cy, r * 1.18, 0, Math.PI * 2);
+    ctx.fill();
+
+    if (pm.ringAlpha > 0.01) {
+      for (let a = 0; a < 5; a++) {
+        const startA = portal.t * (1.8 + a * 0.35) + (a * Math.PI * 2) / 5;
+        const spanA = 0.45 + (a % 2) * 0.35;
+        ctx.strokeStyle = a % 2 === 0
+          ? `rgba(222, 246, 255, ${(0.76 * pm.ringAlpha).toFixed(3)})`
+          : `rgba(176, 132, 255, ${(0.66 * pm.ringAlpha).toFixed(3)})`;
+        ctx.lineWidth = Math.max(1.2, r * (0.018 + (a % 3) * 0.009));
+        ctx.beginPath();
+        ctx.arc(cx, cy, r * (0.98 + (a % 2) * 0.03), startA, startA + spanA);
+        ctx.stroke();
+      }
+    }
+  }
+
+  // 4. Feathered expanding shockwave band
+  if (pm.shockAlpha > 0.01) {
+    const sr = maxR * pm.shockR;
+    const band = Math.max(14 * ratio, sr * 0.16);
+    if (sr > band) {
+      const sg = ctx.createRadialGradient(cx, cy, sr - band, cx, cy, sr + band * 0.45);
+      sg.addColorStop(0, "rgba(128, 86, 232, 0)");
+      sg.addColorStop(0.55, `rgba(128, 86, 232, ${(0.32 * pm.shockAlpha).toFixed(3)})`);
+      sg.addColorStop(0.78, `rgba(176, 232, 255, ${(0.58 * pm.shockAlpha).toFixed(3)})`);
+      sg.addColorStop(1, "rgba(176, 232, 255, 0)");
+      ctx.fillStyle = sg;
+      ctx.beginPath();
+      ctx.arc(cx, cy, sr + band * 0.45, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+
+  // 5. Peak white-blue emergence flash
+  if (pm.flash > 0.01) {
+    const flashR = maxR * (1.7 + pm.flash * 1.5);
+    if (flashR > 2) {
+      const fg = ctx.createRadialGradient(cx, cy, 0, cx, cy, flashR);
+      fg.addColorStop(0, `rgba(244, 251, 255, ${(0.90 * pm.flash).toFixed(3)})`);
+      fg.addColorStop(0.24, `rgba(154, 222, 248, ${(0.58 * pm.flash).toFixed(3)})`);
+      fg.addColorStop(0.54, `rgba(122, 82, 224, ${(0.22 * pm.flash).toFixed(3)})`);
+      fg.addColorStop(1, "rgba(122, 82, 224, 0)");
+      ctx.fillStyle = fg;
+      ctx.beginPath();
+      ctx.arc(cx, cy, flashR, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+
+  ctx.restore();
+}
+
+/* ---------- Page geometry ---------- */
+
+const EMBLEM_RATIO = 0.52;
+
+const page = { w: 0, h: 0, head: 0, wide: false, size: 0, mid: 0, maxScroll: 1, words: [], berth: null, hero: null };
 
 function measure() {
   const y = scrollY;
-  page.w = filmCanvas.clientWidth;
-  page.h = filmCanvas.clientHeight;
-  // Phones held sideways are so short that the browser's own bar matters. Fit what is really visible.
-  if (matchMedia("(max-width: 899px) and (max-height: 520px)").matches) page.h = Math.min(page.h, innerHeight);
+  page.w = innerWidth;
+  page.h = innerHeight;
   page.head = header.offsetHeight;
   page.wide = matchMedia("(min-width: 900px)").matches;
   page.maxScroll = Math.max(1, document.documentElement.scrollHeight - innerHeight);
-  page.tides = $$(".tide").map((el) => {
-    const r = el.getBoundingClientRect();
-    return { top: r.top + y, height: r.height, to: el.classList.contains("tide--to-stone") ? 1 : 0 };
-  });
+
   const h = hero.getBoundingClientRect(), s = heroStage.getBoundingClientRect(), c = heroCopy.getBoundingClientRect();
   page.hero = { top: h.top + y, travel: Math.max(0, h.height - s.height), copyTop: c.top - s.top, copyBottom: c.bottom - s.top };
   page.berth = null;
@@ -136,7 +334,7 @@ function measure() {
     .map((r) => ({ top: r.top + y, bottom: r.bottom + y }));
 }
 
-/* ---------- Where the Guardian stands. x and y are its center, h is its height, in CSS pixels ---------- */
+/* ---------- Guardian placement ---------- */
 
 const stance = { size: 0, mid: 0, w: 0 };
 
@@ -156,17 +354,7 @@ function place(scroll) {
   return pose;
 }
 
-// 0 on Ink, 1 on Stone, and every step between while a tide passes behind the Guardian.
-function groundAt(docY) {
-  let ground = 0;
-  for (const tide of page.tides) {
-    if (docY < tide.top) continue;
-    ground = lerp(ground, tide.to, smooth((docY - tide.top) / tide.height));
-  }
-  return ground;
-}
-
-const VEIL_INK = 0.68, VEIL_STONE = 0.64;
+const VEIL_INK = 0.72;
 
 function presence(scroll, pose, gone) {
   const top = scroll + pose.y - pose.h / 2, bottom = top + pose.h;
@@ -178,12 +366,27 @@ function presence(scroll, pose, gone) {
     hidden += (1 - gone) * over(stage + page.hero.copyTop, stage + page.hero.copyBottom);
   }
   const cover = Math.max(smooth(hidden / (pose.h * 0.1)), film.crossing);
-  // While grabbed, bring the Guardian slightly forward so the interaction feels responsive
-  const base = lerp(1, lerp(VEIL_INK, VEIL_STONE, groundAt(scroll + pose.y)), cover);
+  const base = lerp(1, VEIL_INK, cover);
   return lerp(base, 1, drag.glow * 0.75);
 }
 
-/* ---------- Interactive Grab-and-Move Guardian (Weighty Magnetic Spring + Android Scroll Safety) ---------- */
+/* ---------- Localized Body-Part Deformable Spring Mesh (Scrolltide Otis-Style + Android Scroll Safety) ---------- */
+
+const MESH_COLS = 6; // 7 vertices horizontally
+const MESH_ROWS = 8; // 9 vertices vertically
+const meshVerts = [];
+for (let r = 0; r <= MESH_ROWS; r++) {
+  for (let c = 0; c <= MESH_COLS; c++) {
+    meshVerts.push({
+      u: c / MESH_COLS,
+      v: r / MESH_ROWS,
+      dx: 0,
+      dy: 0,
+      vx: 0,
+      vy: 0,
+    });
+  }
+}
 
 const drag = {
   active: false,
@@ -194,29 +397,28 @@ const drag = {
   startY: 0,
   lastX: 0,
   lastY: 0,
-  targetX: 0,
-  targetY: 0,
-  x: 0,
-  y: 0,
-  vx: 0,
-  vy: 0,
-  rot: 0,
-  vrot: 0,
+  pullX: 0, // local pull vector in CSS px
+  pullY: 0,
+  grabU: 0.5, // normalized UV on the Guardian body where grabbed
+  grabV: 0.5,
   glow: 0,
+  deforming: false,
+  maxDisp: 0,
+  oppositeDisp: 0,
   holdTimer: null,
   lastPose: { x: 0, y: 0, h: 300 },
+  lastBox: { left: 0, top: 0, w: 200, h: 300 },
 };
 
 const INTERACTIVE_SEL = "a, button, input, textarea, select, label, [role='button'], .site-header";
 
 function hitGuardian(clientX, clientY, tight = false) {
-  const p = drag.lastPose;
-  if (!p.h) return false;
-  const cx = p.x + drag.x;
-  const cy = p.y + drag.y;
-  const scale = tight ? 0.44 : 0.56;
-  const rx = Math.max(44, p.h * EMBLEM_RATIO * (tight ? 0.55 : 0.72));
-  const ry = Math.max(54, p.h * scale);
+  const b = drag.lastBox;
+  if (!b.w || !b.h) return false;
+  const cx = b.left + b.w * 0.5;
+  const cy = b.top + b.h * 0.5;
+  const rx = Math.max(44, b.w * (tight ? 0.44 : 0.54));
+  const ry = Math.max(54, b.h * (tight ? 0.46 : 0.52));
   const dx = (clientX - cx) / rx;
   const dy = (clientY - cy) / ry;
   return dx * dx + dy * dy <= 1;
@@ -227,12 +429,12 @@ function setGrabCursor(state) {
   else if (document.body.dataset.grab !== state) document.body.dataset.grab = state;
 }
 
-function updateDragTarget(clientX, clientY) {
+function updateDragPull(clientX, clientY) {
   const rawX = clientX - drag.startX;
   const rawY = clientY - drag.startY;
-  const maxPull = Math.min(page.w, page.h) * 0.22;
-  drag.targetX = maxPull * Math.tanh(rawX / (maxPull * 1.35));
-  drag.targetY = maxPull * 0.78 * Math.tanh(rawY / (maxPull * 1.35));
+  const maxPull = Math.min(page.w, page.h) * 0.20;
+  drag.pullX = maxPull * Math.tanh(rawX / (maxPull * 1.25));
+  drag.pullY = maxPull * 0.85 * Math.tanh(rawY / (maxPull * 1.25));
 }
 
 function clearHoldTimer() {
@@ -247,41 +449,78 @@ function releaseDrag() {
   drag.active = false;
   drag.pending = false;
   drag.pointerId = null;
-  drag.targetX = 0;
-  drag.targetY = 0;
+  drag.pullX = 0;
+  drag.pullY = 0;
   setGrabCursor("");
 }
 
-function stepDrag(dt) {
+function stepMesh(dt) {
   if (dt <= 0) return;
-  const poseH = Math.max(180, drag.lastPose.h);
-  // Weighty metallic spring: deliberate magnetic resistance while held, dignified damped return on release
-  const k = drag.active ? 76 : 56;
-  const c = drag.active ? 15.5 : 11.4;
-  const substeps = dt > 0.03 ? 2 : 1;
+  const k = drag.active ? 96 : 78;
+  const damp = drag.active ? 16.0 : 13.8;
+  const sigma = 0.25; // tight anatomical falloff so grabbing one wing/crest/tail moves THAT part while rest stays grounded
+  const inv2s2 = 1 / (2 * sigma * sigma);
+  const substeps = Math.max(1, Math.ceil(dt / 0.02));
   const sdt = dt / substeps;
 
-  for (let i = 0; i < substeps; i++) {
-    const ax = (drag.targetX - drag.x) * k - drag.vx * c;
-    const ay = (drag.targetY - drag.y) * k - drag.vy * c;
-    drag.vx += ax * sdt;
-    drag.vy += ay * sdt;
-    drag.x += drag.vx * sdt;
-    drag.y += drag.vy * sdt;
+  let maxD = 0;
+  let maxVel = 0;
+  let oppD = 0;
 
-    const targetRot = clamp(drag.x / (poseH * 0.72), -0.22, 0.22);
-    const arot = (targetRot - drag.rot) * (k * 0.85) - drag.vrot * (c * 0.92);
-    drag.vrot += arot * sdt;
-    drag.rot += drag.vrot * sdt;
+  for (let i = 0; i < meshVerts.length; i++) {
+    const v = meshVerts[i];
+    let tx = 0, ty = 0;
+    if (drag.active) {
+      const du = (v.u - drag.grabU) * 0.82;
+      const dv = v.v - drag.grabV;
+      const dist2 = du * du + dv * dv;
+      // Localized Gaussian weight + subtle 5% connected armored chassis transfer
+      const w = Math.exp(-dist2 * inv2s2) * 0.95 + 0.05;
+      tx = drag.pullX * w;
+      ty = drag.pullY * w;
+    }
+
+    for (let s = 0; s < substeps; s++) {
+      const ax = (tx - v.dx) * k - v.vx * damp;
+      const ay = (ty - v.dy) * k - v.vy * damp;
+      v.vx += ax * sdt;
+      v.vy += ay * sdt;
+      v.dx += v.vx * sdt;
+      v.dy += v.vy * sdt;
+    }
+
+    const d = Math.hypot(v.dx, v.dy);
+    const vel = Math.hypot(v.vx, v.vy);
+    if (d > maxD) maxD = d;
+    if (vel > maxVel) maxVel = vel;
+
+    // Track opposite-side displacement for telemetry proof of localized deformation
+    const oppDist = Math.hypot(v.u - (1 - drag.grabU), v.v - (1 - drag.grabV));
+    if (oppDist < 0.22 && d > oppD) oppD = d;
   }
 
-  if (!drag.active && Math.hypot(drag.x, drag.y) < 0.08 && Math.hypot(drag.vx, drag.vy) < 0.4) {
-    drag.x = 0; drag.y = 0; drag.vx = 0; drag.vy = 0;
-    drag.rot = 0; drag.vrot = 0;
+  if (!drag.active && maxD < 2.0 && maxVel < 12.0) {
+    for (let i = 0; i < meshVerts.length; i++) {
+      meshVerts[i].dx = 0; meshVerts[i].dy = 0;
+      meshVerts[i].vx = 0; meshVerts[i].vy = 0;
+    }
+    drag.deforming = false;
+    drag.maxDisp = 0;
+    drag.oppositeDisp = 0;
+  } else {
+    drag.deforming = drag.active || maxD >= 0.12;
+    drag.maxDisp = maxD;
+    drag.oppositeDisp = oppD;
   }
 
   const targetGlow = drag.active ? 1 : 0;
-  drag.glow = lerp(drag.glow, targetGlow, 1 - Math.exp(-(drag.active ? 11 : 5) * dt));
+  drag.glow = lerp(drag.glow, targetGlow, 1 - Math.exp(-(drag.active ? 12 : 5.5) * dt));
+}
+
+function captureGrabUV(clientX, clientY) {
+  const b = drag.lastBox;
+  drag.grabU = clamp((clientX - b.left) / Math.max(1, b.w), 0.05, 0.95);
+  drag.grabV = clamp((clientY - b.top) / Math.max(1, b.h), 0.05, 0.95);
 }
 
 function initGrabHandlers() {
@@ -299,14 +538,13 @@ function initGrabHandlers() {
     drag.startY = e.clientY;
     drag.lastX = e.clientX;
     drag.lastY = e.clientY;
+    captureGrabUV(e.clientX, e.clientY);
 
     if (!isTouch) {
       drag.active = true;
       drag.pending = false;
       setGrabCursor("active");
     } else {
-      // Android scroll safety: never block vertical touch-scroll on touchstart.
-      // Require an intentional 180ms hold (or clear horizontal pull) before capturing drag.
       drag.pending = true;
       drag.active = false;
       clearHoldTimer();
@@ -317,7 +555,8 @@ function initGrabHandlers() {
           drag.active = true;
           drag.startX = drag.lastX;
           drag.startY = drag.lastY;
-          updateDragTarget(drag.lastX, drag.lastY);
+          captureGrabUV(drag.lastX, drag.lastY);
+          updateDragPull(drag.lastX, drag.lastY);
         }
       }, 180);
     }
@@ -327,7 +566,7 @@ function initGrabHandlers() {
     if (drag.active && e.pointerId === drag.pointerId) {
       drag.lastX = e.clientX;
       drag.lastY = e.clientY;
-      updateDragTarget(e.clientX, e.clientY);
+      updateDragPull(e.clientX, e.clientY);
       return;
     }
     if (drag.pending && e.pointerId === drag.pointerId) {
@@ -335,17 +574,15 @@ function initGrabHandlers() {
       drag.lastY = e.clientY;
       const dx = Math.abs(e.clientX - drag.startX);
       const dy = Math.abs(e.clientY - drag.startY);
-      // Vertical scroll intent cancels the hold immediately so Android scrolling is 100% native
       if (dy > 10 && dy >= dx * 0.9) {
         releaseDrag();
         return;
       }
-      // Deliberate horizontal pull on the Guardian engages drag smoothly
       if (dx > 16 && dx > dy * 1.65) {
         clearHoldTimer();
         drag.pending = false;
         drag.active = true;
-        updateDragTarget(e.clientX, e.clientY);
+        updateDragPull(e.clientX, e.clientY);
       }
       return;
     }
@@ -355,7 +592,6 @@ function initGrabHandlers() {
     }
   }, { passive: true });
 
-  // Prevent page scroll ONLY while an intentional touch drag is actively held
   addEventListener("touchmove", (e) => {
     if (drag.active) e.preventDefault();
   }, { passive: false });
@@ -371,7 +607,72 @@ function initGrabHandlers() {
   addEventListener("blur", releaseDrag);
 }
 
-/* ---------- Living 3D Deep-Space Galaxy Particle Field (#galaxy-canvas) ---------- */
+// Affine-textured triangle draw for localized 2D mesh deformation (with tiny 0.6px anti-seam expansion)
+function drawTexturedTriangle(ctx, img, x0, y0, x1, y1, x2, y2, u0, v0, u1, v1, u2, v2) {
+  const denom = u0 * (v1 - v2) + u1 * (v2 - v0) + u2 * (v0 - v1);
+  if (Math.abs(denom) < 1e-4) return;
+
+  const cx = (x0 + x1 + x2) / 3;
+  const cy = (y0 + y1 + y2) / 3;
+  const pad = (x, y) => {
+    const dx = x - cx, dy = y - cy;
+    const len = Math.hypot(dx, dy) || 1;
+    return [x + (dx / len) * 0.65, y + (dy / len) * 0.65];
+  };
+  const [px0, py0] = pad(x0, y0);
+  const [px1, py1] = pad(x1, y1);
+  const [px2, py2] = pad(x2, y2);
+
+  ctx.save();
+  ctx.beginPath();
+  ctx.moveTo(px0, py0);
+  ctx.lineTo(px1, py1);
+  ctx.lineTo(px2, py2);
+  ctx.closePath();
+  ctx.clip();
+
+  const a = (x0 * (v1 - v2) + x1 * (v2 - v0) + x2 * (v0 - v1)) / denom;
+  const b = (y0 * (v1 - v2) + y1 * (v2 - v0) + y2 * (v0 - v1)) / denom;
+  const c = (x0 * (u2 - u1) + x1 * (u0 - u2) + x2 * (u1 - u0)) / denom;
+  const d = (y0 * (u2 - u1) + y1 * (u0 - u2) + y2 * (u1 - u0)) / denom;
+  const e = (x0 * (u1 * v2 - u2 * v1) + x1 * (u2 * v0 - u0 * v2) + x2 * (u0 * v1 - u1 * v0)) / denom;
+  const f = (y0 * (u1 * v2 - u2 * v1) + y1 * (u2 * v0 - u0 * v2) + y2 * (u0 * v1 - u1 * v0)) / denom;
+
+  ctx.transform(a, b, c, d, e, f);
+  ctx.drawImage(img, 0, 0);
+  ctx.restore();
+}
+
+function drawDeformedFrame(ctx, img, left, top, w, h, ratio) {
+  const iw = img.width, ih = img.height;
+  const stride = MESH_COLS + 1;
+
+  for (let r = 0; r < MESH_ROWS; r++) {
+    for (let c = 0; c < MESH_COLS; c++) {
+      const v00 = meshVerts[r * stride + c];
+      const v10 = meshVerts[r * stride + c + 1];
+      const v01 = meshVerts[(r + 1) * stride + c];
+      const v11 = meshVerts[(r + 1) * stride + c + 1];
+
+      const x00 = left + v00.u * w + v00.dx * ratio;
+      const y00 = top + v00.v * h + v00.dy * ratio;
+      const x10 = left + v10.u * w + v10.dx * ratio;
+      const y10 = top + v10.v * h + v10.dy * ratio;
+      const x01 = left + v01.u * w + v01.dx * ratio;
+      const y01 = top + v01.v * h + v01.dy * ratio;
+      const x11 = left + v11.u * w + v11.dx * ratio;
+      const y11 = top + v11.v * h + v11.dy * ratio;
+
+      const u0 = v00.u * iw, v0 = v00.v * ih;
+      const u1 = v10.u * iw, v1 = v01.v * ih;
+
+      drawTexturedTriangle(ctx, img, x00, y00, x10, y10, x11, y11, u0, v0, u1, v0, u1, v1);
+      drawTexturedTriangle(ctx, img, x00, y00, x11, y11, x01, y01, u0, v0, u1, v1, u0, v1);
+    }
+  }
+}
+
+/* ---------- Full-Bleed Abyssal-Inspired 3D Deep-Space Galaxy (#galaxy-canvas) ---------- */
 
 const galaxy = {
   ctx: null,
@@ -379,10 +680,11 @@ const galaxy = {
   h: 0,
   ratio: 1,
   particles: [],
+  fieldStars: [],
   sprites: null,
+  nebula: null,
   angle: 0,
   formation: 0,
-  drawnOnce: false,
 };
 
 function makeGlowSprite(size, stops) {
@@ -400,52 +702,117 @@ function makeGlowSprite(size, stops) {
 
 function buildSprites() {
   return {
-    // Crisp core star-white
-    coreWhite: makeGlowSprite(32, [
-      [0, "rgba(246, 250, 255, 1)"],
-      [0.24, "rgba(232, 240, 250, 0.85)"],
-      [0.58, "rgba(180, 205, 225, 0.18)"],
-      [1, "rgba(0, 0, 0, 0)"],
+    coreWhite: makeGlowSprite(28, [
+      [0, "rgba(255, 255, 255, 1)"],
+      [0.24, "rgba(242, 248, 255, 0.94)"],
+      [0.54, "rgba(196, 224, 248, 0.34)"],
+      [1, "rgba(196, 224, 248, 0)"],
     ]),
-    // Soft foreground bokeh star-white (DOF)
-    bokehWhite: makeGlowSprite(48, [
-      [0, "rgba(242, 246, 252, 0.62)"],
-      [0.42, "rgba(218, 228, 242, 0.28)"],
-      [0.78, "rgba(150, 175, 205, 0.06)"],
-      [1, "rgba(0, 0, 0, 0)"],
+    bokehWhite: makeGlowSprite(52, [
+      [0, "rgba(248, 252, 255, 0.72)"],
+      [0.40, "rgba(220, 236, 252, 0.34)"],
+      [0.76, "rgba(160, 194, 230, 0.08)"],
+      [1, "rgba(160, 194, 230, 0)"],
     ]),
-    // Crisp Lumen #7EB8C9 star
-    coreLumen: makeGlowSprite(32, [
-      [0, "rgba(232, 249, 255, 1)"],
-      [0.28, "rgba(126, 184, 201, 0.85)"],
-      [0.62, "rgba(126, 184, 201, 0.18)"],
-      [1, "rgba(0, 0, 0, 0)"],
+    coreLumen: makeGlowSprite(28, [
+      [0, "rgba(244, 253, 255, 1)"],
+      [0.26, "rgba(146, 218, 240, 0.94)"],
+      [0.60, "rgba(126, 184, 201, 0.32)"],
+      [1, "rgba(126, 184, 201, 0)"],
     ]),
-    // Soft bokeh Lumen #7EB8C9
-    bokehLumen: makeGlowSprite(48, [
-      [0, "rgba(164, 214, 230, 0.56)"],
-      [0.45, "rgba(126, 184, 201, 0.24)"],
-      [0.82, "rgba(86, 140, 162, 0.05)"],
-      [1, "rgba(0, 0, 0, 0)"],
+    bokehLumen: makeGlowSprite(52, [
+      [0, "rgba(176, 234, 250, 0.64)"],
+      [0.44, "rgba(126, 184, 201, 0.30)"],
+      [0.80, "rgba(76, 148, 178, 0.07)"],
+      [1, "rgba(76, 148, 178, 0)"],
     ]),
-    // Subtle deep violet/purple echoing the slipspace portal
-    coreViolet: makeGlowSprite(32, [
-      [0, "rgba(225, 212, 255, 0.92)"],
-      [0.32, "rgba(122, 86, 184, 0.62)"],
-      [0.68, "rgba(84, 54, 142, 0.14)"],
-      [1, "rgba(0, 0, 0, 0)"],
+    coreViolet: makeGlowSprite(28, [
+      [0, "rgba(240, 232, 255, 0.98)"],
+      [0.30, "rgba(162, 118, 242, 0.80)"],
+      [0.64, "rgba(104, 68, 188, 0.24)"],
+      [1, "rgba(104, 68, 188, 0)"],
     ]),
     bokehViolet: makeGlowSprite(56, [
-      [0, "rgba(138, 98, 204, 0.36)"],
-      [0.48, "rgba(92, 60, 152, 0.16)"],
-      [0.85, "rgba(56, 34, 104, 0.03)"],
-      [1, "rgba(0, 0, 0, 0)"],
+      [0, "rgba(166, 122, 246, 0.44)"],
+      [0.46, "rgba(108, 70, 188, 0.20)"],
+      [0.82, "rgba(66, 40, 134, 0.05)"],
+      [1, "rgba(66, 40, 134, 0)"],
+    ]),
+    coreWarm: makeGlowSprite(28, [
+      [0, "rgba(255, 251, 244, 1)"],
+      [0.28, "rgba(252, 226, 192, 0.88)"],
+      [0.62, "rgba(218, 178, 136, 0.24)"],
+      [1, "rgba(218, 178, 136, 0)"],
+    ]),
+    bokehWarm: makeGlowSprite(44, [
+      [0, "rgba(255, 238, 212, 0.54)"],
+      [0.46, "rgba(232, 194, 150, 0.22)"],
+      [0.82, "rgba(180, 140, 102, 0.04)"],
+      [1, "rgba(180, 140, 102, 0)"],
+    ]),
+    dustLumen: makeGlowSprite(96, [
+      [0, "rgba(126, 198, 224, 0.14)"],
+      [0.48, "rgba(72, 138, 174, 0.07)"],
+      [1, "rgba(72, 138, 174, 0)"],
+    ]),
+    dustViolet: makeGlowSprite(96, [
+      [0, "rgba(130, 86, 218, 0.14)"],
+      [0.48, "rgba(82, 48, 158, 0.06)"],
+      [1, "rgba(82, 48, 158, 0)"],
     ]),
   };
 }
 
+function buildNebulaBackdrop(w, h) {
+  const dim = Math.min(1280, Math.max(640, Math.round(Math.max(w, h) * 0.92)));
+  const c = document.createElement("canvas");
+  c.width = dim;
+  c.height = dim;
+  const g = c.getContext("2d");
+
+  const clouds = [
+    { x: 0.50, y: 0.50, r: 0.56, stops: [[0, "rgba(126, 194, 222, 0.20)"], [0.42, "rgba(74, 118, 168, 0.12)"], [0.78, "rgba(28, 36, 74, 0.05)"], [1, "rgba(28, 36, 74, 0)"]] },
+    { x: 0.20, y: 0.28, r: 0.48, stops: [[0, "rgba(122, 78, 210, 0.22)"], [0.50, "rgba(72, 44, 146, 0.10)"], [1, "rgba(72, 44, 146, 0)"]] },
+    { x: 0.80, y: 0.70, r: 0.50, stops: [[0, "rgba(96, 178, 212, 0.20)"], [0.48, "rgba(44, 98, 144, 0.09)"], [1, "rgba(44, 98, 144, 0)"]] },
+    { x: 0.78, y: 0.22, r: 0.44, stops: [[0, "rgba(136, 92, 224, 0.18)"], [0.52, "rgba(68, 42, 138, 0.08)"], [1, "rgba(68, 42, 138, 0)"]] },
+    { x: 0.18, y: 0.78, r: 0.46, stops: [[0, "rgba(84, 162, 198, 0.18)"], [0.50, "rgba(38, 82, 126, 0.08)"], [1, "rgba(38, 82, 126, 0)"]] },
+    { x: 0.52, y: 0.48, r: 0.24, stops: [[0, "rgba(255, 240, 218, 0.14)"], [0.52, "rgba(156, 208, 232, 0.07)"], [1, "rgba(156, 208, 232, 0)"]] },
+  ];
+
+  for (const cl of clouds) {
+    const cx = cl.x * dim, cy = cl.y * dim, cr = cl.r * dim;
+    const grad = g.createRadialGradient(cx, cy, 0, cx, cy, cr);
+    for (const [o, col] of cl.stops) grad.addColorStop(o, col);
+    g.fillStyle = grad;
+    g.fillRect(0, 0, dim, dim);
+  }
+  return c;
+}
+
+function buildFieldStars() {
+  const count = saveData ? 140 : (matchMedia("(min-width: 900px)").matches ? 560 : 280);
+  const stars = [];
+  for (let i = 0; i < count; i++) {
+    const u1 = hash(i * 4.7 + 101);
+    const u2 = hash(i * 9.3 + 202);
+    const u3 = hash(i * 13.7 + 303);
+    const u4 = hash(i * 19.1 + 404);
+    const tone = u3 < 0.58 ? "White" : (u3 < 0.80 ? "Lumen" : (u3 < 0.92 ? "Violet" : "Warm"));
+    stars.push({
+      u: u1,
+      v: u2,
+      size: 0.65 + Math.pow(u4, 2.3) * 2.1,
+      alpha: 0.36 + u4 * 0.58,
+      twinkleSpeed: 0.45 + u3 * 1.35,
+      twinklePhase: u1 * Math.PI * 2,
+      tone,
+    });
+  }
+  return stars;
+}
+
 function buildGalaxyParticles() {
-  const count = saveData ? 140 : (matchMedia("(min-width: 900px)").matches ? 420 : 230);
+  const count = saveData ? 240 : (matchMedia("(min-width: 900px)").matches ? 1320 : 600);
   const particles = [];
 
   for (let i = 0; i < count; i++) {
@@ -456,83 +823,74 @@ function buildGalaxyParticles() {
     const u5 = hash(i * 23.3 + 5);
     const u6 = hash(i * 31.1 + 6);
 
-    // Palette distribution: refined star-white (56%), soft Lumen #7EB8C9 (26%), subtle deep violet (18%)
-    const tone = u5 < 0.56 ? "White" : (u5 < 0.82 ? "Lumen" : "Violet");
+    const isDust = i % 15 === 0;
+    const tone = isDust
+      ? (i % 30 === 0 ? "Lumen" : "Violet")
+      : (u5 < 0.46 ? "White" : (u5 < 0.74 ? "Lumen" : (u5 < 0.91 ? "Violet" : "Warm")));
 
-    // Formation 0: Classic 3-arm logarithmic spiral galaxy
+    // Formation 0: Dense full-bleed Abyssal-style sweeping 3-arm spiral vortex
     const arm0 = i % 3;
-    const r0 = Math.pow(u1, 0.72) * 1.15;
-    const theta0 = (arm0 * Math.PI * 2) / 3 + r0 * 3.85 + (u2 - 0.5) * (0.55 + r0 * 0.45);
+    const r0 = 0.08 + Math.pow(u1, 0.74) * 1.68;
+    const theta0 = (arm0 * Math.PI * 2) / 3 + r0 * 3.55 + (u2 - 0.5) * (0.42 + r0 * 0.36);
     const f0 = [
       Math.cos(theta0) * r0,
       Math.sin(theta0) * r0,
-      (u3 - 0.5) * (0.14 + (1 - clamp(r0)) * 0.18),
+      (u3 - 0.5) * (0.14 + (1 - clamp(r0 / 1.65)) * 0.22),
     ];
 
-    // Formation 1: Barred spiral galaxy (luminous central bar feeding 2 grand arms)
+    // Formation 1: Grand barred spiral galaxy sweeping edge-to-edge
     let f1;
-    if (u1 < 0.30) {
-      const barPos = (u2 - 0.5) * 0.78;
-      const barWidth = (u3 - 0.5) * 0.13;
+    if (u1 < 0.26) {
+      const barPos = (u2 - 0.5) * 1.04;
+      const barWidth = (u3 - 0.5) * 0.16;
       const barAng = 0.42;
       f1 = [
         barPos * Math.cos(barAng) - barWidth * Math.sin(barAng),
         barPos * Math.sin(barAng) + barWidth * Math.cos(barAng),
-        (u4 - 0.5) * 0.12,
+        (u4 - 0.5) * 0.14,
       ];
     } else {
       const arm1 = i % 2;
-      const s = (u1 - 0.30) / 0.70;
-      const r1 = 0.36 + Math.pow(s, 0.82) * 0.88;
-      const theta1 = 0.42 + arm1 * Math.PI + Math.pow(s, 0.9) * 3.35 + (u2 - 0.5) * 0.42;
+      const s = (u1 - 0.26) / 0.74;
+      const r1 = 0.44 + Math.pow(s, 0.78) * 1.32;
+      const theta1 = 0.42 + arm1 * Math.PI + Math.pow(s, 0.88) * 3.35 + (u2 - 0.5) * 0.40;
       f1 = [
         Math.cos(theta1) * r1,
         Math.sin(theta1) * r1,
-        (u3 - 0.5) * 0.18,
+        (u3 - 0.5) * 0.22,
       ];
     }
 
-    // Formation 2: Irregular spiral / nebula clumps + swept tidal stream
-    const cluster = i % 6;
-    const cAngles = [0.2, 1.35, 2.4, 3.6, 4.75, 5.5];
-    const cRadii = [0.22, 0.58, 0.44, 0.78, 0.62, 0.95];
-    const spread = 0.24 + u2 * 0.32;
-    const ca = cAngles[cluster] + (u3 - 0.5) * 1.1;
+    // Formation 2: Irregular nebula spiral & sweeping tidal star streams
+    const cluster = i % 7;
+    const cAngles = [0.15, 1.05, 2.05, 3.1, 4.15, 5.05, 5.85];
+    const cRadii = [0.28, 0.78, 0.58, 1.12, 0.90, 1.34, 1.52];
+    const spread = 0.36 + u2 * 0.46;
+    const ca = cAngles[cluster] + (u3 - 0.5) * 1.2;
     const cr = cRadii[cluster] + (u1 - 0.5) * spread;
     const f2 = [
-      Math.cos(ca) * cr + (u4 - 0.5) * 0.26,
-      Math.sin(ca) * cr + (u6 - 0.5) * 0.26,
-      (u2 - 0.5) * 0.52,
+      Math.cos(ca) * cr + (u4 - 0.5) * 0.36,
+      Math.sin(ca) * cr + (u6 - 0.5) * 0.36,
+      (u2 - 0.5) * 0.64,
     ];
 
-    // Formation 3: Swirling galaxy abyss / star-trail vortex with a dark center void
-    const r3 = 0.28 + Math.pow(u1, 0.68) * 0.98; // clear dark abyss center r < 0.28
-    const theta3 = u2 * Math.PI * 2 + r3 * 4.6;
+    // Formation 3: Dense swirling Abyssal vortex / star-trail whirlpool with dark center void
+    const r3 = 0.28 + Math.pow(u1, 0.70) * 1.48;
+    const theta3 = u2 * Math.PI * 2 + r3 * 4.5;
     const f3 = [
       Math.cos(theta3) * r3,
       Math.sin(theta3) * r3,
-      (u3 - 0.5) * 0.28 + (r3 - 0.6) * 0.16,
+      (u3 - 0.5) * 0.28 + (r3 - 0.75) * 0.16,
     ];
-
-    // Background deep-field stars stay scattered in depth
-    const isFieldStar = i % 7 === 0;
-    if (isFieldStar) {
-      const fx = (u1 - 0.5) * 2.5;
-      const fy = (u2 - 0.5) * 2.2;
-      const fz = (u3 - 0.5) * 1.4;
-      f0[0] = f1[0] = f2[0] = f3[0] = fx;
-      f0[1] = f1[1] = f2[1] = f3[1] = fy;
-      f0[2] = f1[2] = f2[2] = f3[2] = fz;
-    }
 
     particles.push({
       f: [f0, f1, f2, f3],
       tone,
-      size: isFieldStar ? (0.8 + u4 * 1.6) : (1.1 + Math.pow(u4, 2) * 3.8),
-      alpha: isFieldStar ? (0.28 + u6 * 0.45) : (0.34 + u6 * 0.62),
-      twinkleSpeed: 0.4 + u3 * 1.1,
+      dust: isDust,
+      size: isDust ? (16 + u4 * 24) : (0.95 + Math.pow(u4, 2.1) * 3.6),
+      alpha: isDust ? (0.44 + u6 * 0.34) : (0.50 + u6 * 0.50),
+      twinkleSpeed: 0.45 + u3 * 1.25,
       twinklePhase: u6 * Math.PI * 2,
-      field: isFieldStar,
     });
   }
   return particles;
@@ -540,194 +898,26 @@ function buildGalaxyParticles() {
 
 function resizeGalaxy() {
   if (!galaxyCanvas) return;
-  const ratio = Math.min(devicePixelRatio || 1, 1.5);
-  const w = Math.round(galaxyCanvas.clientWidth * ratio);
-  const h = Math.round(galaxyCanvas.clientHeight * ratio);
+  const ratio = safeRatio();
+  const w = Math.max(1, Math.round(innerWidth * ratio));
+  const h = Math.max(1, Math.round(innerHeight * ratio));
   if (galaxyCanvas.width === w && galaxyCanvas.height === h) return;
   galaxyCanvas.width = w;
   galaxyCanvas.height = h;
   galaxy.w = w;
   galaxy.h = h;
   galaxy.ratio = ratio;
+  galaxy.nebula = buildNebulaBackdrop(w, h);
 }
 
-function drawPortalOnGalaxy(ctx, pose, pm) {
-  if (!pm.active) return;
-  const ratio = galaxy.ratio;
-  const cx = (pose.x + drag.x) * ratio;
-  const cy = (pose.y + drag.y) * ratio;
-  const maxR = Math.min(galaxy.w, galaxy.h) * (page.wide ? 0.23 : 0.28);
-  const r = maxR * pm.voidR;
-
-  ctx.save();
-
-  // 1. Deep violet & cyan slipspace corona radiating behind the singularity
-  if (pm.ringAlpha > 0.01 && r > 4) {
-    const corona = ctx.createRadialGradient(cx, cy, r * 0.72, cx, cy, r * 2.35);
-    corona.addColorStop(0, "rgba(0, 0, 0, 0)");
-    corona.addColorStop(0.24, `rgba(128, 76, 236, ${(0.66 * pm.ringAlpha).toFixed(3)})`);
-    corona.addColorStop(0.46, `rgba(96, 182, 224, ${(0.42 * pm.ringAlpha).toFixed(3)})`);
-    corona.addColorStop(0.74, `rgba(72, 42, 148, ${(0.16 * pm.ringAlpha).toFixed(3)})`);
-    corona.addColorStop(1, "rgba(0, 0, 0, 0)");
-    ctx.fillStyle = corona;
-    ctx.beginPath();
-    ctx.arc(cx, cy, r * 2.35, 0, Math.PI * 2);
-    ctx.fill();
-  }
-
-  // 2. Jagged fractured-glass lightning tendrils crackling outward (tapered, organic micro-segments)
-  if (pm.tendrilAlpha > 0.01 && r > 6) {
-    const stepTick = Math.floor(portal.t * 14);
-    const tendrilCount = 16;
-    ctx.lineCap = "round";
-    ctx.lineJoin = "miter";
-    ctx.globalCompositeOperation = "lighter";
-
-    for (let i = 0; i < tendrilCount; i++) {
-      const baseAng = (i / tendrilCount) * Math.PI * 2 + portal.t * 0.35 + (hash(i * 3 + stepTick * 0.41) - 0.5) * 0.24;
-      const len = r * (0.75 + hash(i * 7 + stepTick) * 1.15);
-      const segments = 10;
-      const pts = [[cx + Math.cos(baseAng) * r * 0.94, cy + Math.sin(baseAng) * r * 0.94]];
-      let ang = baseAng;
-      for (let s = 1; s <= segments; s++) {
-        const frac = s / segments;
-        const kink = (hash(i * 23 + s * 11 + stepTick * 5) - 0.5) * 0.48;
-        ang = baseAng + kink * (0.35 + frac * 0.85);
-        const dist = r * 0.94 + len * frac;
-        pts.push([cx + Math.cos(ang) * dist, cy + Math.sin(ang) * dist]);
-      }
-
-      // Draw tapered segments: luminous near the event horizon, razor-fine electric tips
-      for (let s = 0; s < pts.length - 1; s++) {
-        const taper = 1 - s / (pts.length - 1);
-        const segAlpha = pm.tendrilAlpha * (0.28 + 0.72 * taper);
-
-        // Soft outer plasma glow
-        ctx.beginPath();
-        ctx.moveTo(pts[s][0], pts[s][1]);
-        ctx.lineTo(pts[s + 1][0], pts[s + 1][1]);
-        ctx.strokeStyle = i % 2 === 0
-          ? `rgba(148, 94, 248, ${(0.55 * segAlpha).toFixed(3)})`
-          : `rgba(116, 194, 224, ${(0.58 * segAlpha).toFixed(3)})`;
-        ctx.lineWidth = (1.2 + taper * 4.4) * ratio;
-        ctx.stroke();
-
-        // Razor-crisp white-cyan lightning core
-        ctx.strokeStyle = `rgba(235, 248, 255, ${(0.92 * segAlpha).toFixed(3)})`;
-        ctx.lineWidth = (0.5 + taper * 1.15) * ratio;
-        ctx.stroke();
-      }
-
-      // Fine fractured-glass secondary branch
-      if (i % 2 === 0 && pts.length > 5) {
-        const forkFrom = pts[3];
-        const fAng = baseAng + (hash(i * 31 + stepTick) > 0.5 ? 0.58 : -0.58);
-        const fLen = len * 0.38;
-        const mX = forkFrom[0] + Math.cos(fAng) * fLen * 0.52;
-        const mY = forkFrom[1] + Math.sin(fAng) * fLen * 0.52;
-        const eX = mX + Math.cos(fAng + 0.28) * fLen * 0.48;
-        const eY = mY + Math.sin(fAng + 0.28) * fLen * 0.48;
-
-        ctx.beginPath();
-        ctx.moveTo(forkFrom[0], forkFrom[1]);
-        ctx.lineTo(mX, mY);
-        ctx.lineTo(eX, eY);
-        ctx.strokeStyle = `rgba(168, 130, 255, ${(0.45 * pm.tendrilAlpha).toFixed(3)})`;
-        ctx.lineWidth = 2.0 * ratio;
-        ctx.stroke();
-        ctx.strokeStyle = `rgba(230, 246, 255, ${(0.72 * pm.tendrilAlpha).toFixed(3)})`;
-        ctx.lineWidth = 0.7 * ratio;
-        ctx.stroke();
-      }
-    }
-    ctx.globalCompositeOperation = "source-over";
-  }
-
-  // 3. Pitch-black void center (black hole) with feathered gravitational-lensing event horizon
-  if (r > 2) {
-    const hole = ctx.createRadialGradient(cx, cy, r * 0.76, cx, cy, r * 1.18);
-    hole.addColorStop(0, "rgba(0, 0, 0, 1)");
-    hole.addColorStop(0.68, "rgba(0, 0, 0, 0.98)");
-    hole.addColorStop(0.84, `rgba(132, 82, 240, ${(0.78 * pm.ringAlpha).toFixed(3)})`);
-    hole.addColorStop(0.92, `rgba(148, 222, 248, ${(0.86 * pm.ringAlpha).toFixed(3)})`);
-    hole.addColorStop(1, "rgba(0, 0, 0, 0)");
-    ctx.fillStyle = hole;
-    ctx.beginPath();
-    ctx.arc(cx, cy, r * 1.18, 0, Math.PI * 2);
-    ctx.fill();
-
-    // Orbiting hot plasma wisps along the event horizon rim
-    if (pm.ringAlpha > 0.01) {
-      ctx.globalCompositeOperation = "lighter";
-      for (let a = 0; a < 5; a++) {
-        const startA = portal.t * (1.8 + a * 0.35) + (a * Math.PI * 2) / 5;
-        const spanA = 0.45 + (a % 2) * 0.35;
-        ctx.strokeStyle = a % 2 === 0
-          ? `rgba(218, 244, 255, ${(0.68 * pm.ringAlpha).toFixed(3)})`
-          : `rgba(166, 122, 255, ${(0.58 * pm.ringAlpha).toFixed(3)})`;
-        ctx.lineWidth = Math.max(1.2, r * (0.018 + (a % 3) * 0.009));
-        ctx.beginPath();
-        ctx.arc(cx, cy, r * (0.98 + (a % 2) * 0.03), startA, startA + spanA);
-        ctx.stroke();
-      }
-      ctx.globalCompositeOperation = "source-over";
-    }
-  }
-
-  // 4. Feathered expanding shockwave band (no hard vector ring)
-  if (pm.shockAlpha > 0.01) {
-    const sr = maxR * pm.shockR;
-    const band = Math.max(14 * ratio, sr * 0.16);
-    if (sr > band) {
-      const sg = ctx.createRadialGradient(cx, cy, sr - band, cx, cy, sr + band * 0.45);
-      sg.addColorStop(0, "rgba(0, 0, 0, 0)");
-      sg.addColorStop(0.55, `rgba(128, 86, 232, ${(0.32 * pm.shockAlpha).toFixed(3)})`);
-      sg.addColorStop(0.78, `rgba(176, 232, 255, ${(0.58 * pm.shockAlpha).toFixed(3)})`);
-      sg.addColorStop(1, "rgba(0, 0, 0, 0)");
-      ctx.globalCompositeOperation = "lighter";
-      ctx.fillStyle = sg;
-      ctx.beginPath();
-      ctx.arc(cx, cy, sr + band * 0.45, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.globalCompositeOperation = "source-over";
-    }
-  }
-
-  // 5. Peak white-blue emergence flash
-  if (pm.flash > 0.01) {
-    const flashR = maxR * (1.7 + pm.flash * 1.5);
-    if (flashR > 2) {
-      const fg = ctx.createRadialGradient(cx, cy, 0, cx, cy, flashR);
-      fg.addColorStop(0, `rgba(244, 251, 255, ${(0.88 * pm.flash).toFixed(3)})`);
-      fg.addColorStop(0.24, `rgba(154, 222, 248, ${(0.56 * pm.flash).toFixed(3)})`);
-      fg.addColorStop(0.54, `rgba(122, 82, 224, ${(0.22 * pm.flash).toFixed(3)})`);
-      fg.addColorStop(1, "rgba(0, 0, 0, 0)");
-      ctx.globalCompositeOperation = "lighter";
-      ctx.fillStyle = fg;
-      ctx.beginPath();
-      ctx.arc(cx, cy, flashR, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.globalCompositeOperation = "source-over";
-    }
-  }
-
-  ctx.restore();
-}
-
-function drawGalaxy(scroll, dt, pose, pm) {
+function drawGalaxy(scroll, dt) {
   if (!galaxy.ctx || !galaxy.w || !galaxy.h) return;
-
-  // Check if the entire viewport is solid Stone; if so, skip drawing to save battery/CPU
-  const topGround = groundAt(scroll);
-  const botGround = groundAt(scroll + page.h);
-  if (topGround > 0.99 && botGround > 0.99 && !pm.active && galaxy.drawnOnce) return;
 
   const ctx = galaxy.ctx;
   const w = galaxy.w, h = galaxy.h, ratio = galaxy.ratio;
-  const cx = w * 0.5 - drag.x * ratio * 0.14;
-  const cy = h * 0.5 - drag.y * ratio * 0.14;
+  const cx = w * 0.5 - drag.pullX * ratio * 0.08;
+  const cy = h * 0.5 - drag.pullY * ratio * 0.08;
 
-  // Scroll + gentle time drift morphs smoothly across the 4 galaxy formations (0..3)
   const scrollFrac = clamp(scroll / page.maxScroll);
   const timeDrift = playing ? 0.12 * Math.sin(life.clock * 0.11) : 0;
   const morphPos = clamp(scrollFrac * 3 + timeDrift, 0, 3);
@@ -740,43 +930,51 @@ function drawGalaxy(scroll, dt, pose, pm) {
 
   if (playing) galaxy.angle += dt * 0.085;
 
-  // Pitch-black deep-space void backdrop with ultra-subtle cosmic depth vignette
+  // 1. Pitch-black deep-space void base
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
   ctx.globalCompositeOperation = "source-over";
+  ctx.globalAlpha = 1;
   ctx.fillStyle = "#020408";
   ctx.fillRect(0, 0, w, h);
 
-  // Subtle ambient galactic dust glow (dimmed in the abyss formation so the dark center reads clearly)
-  const coreRadius = Math.min(w, h) * 0.58;
-  const neb = ctx.createRadialGradient(cx, cy, coreRadius * (0.04 + abyssWeight * 0.14), cx, cy, coreRadius);
-  if (abyssWeight > 0.3) {
-    neb.addColorStop(0, "rgba(0, 0, 0, 0.95)");
-    neb.addColorStop(0.28, "rgba(22, 16, 44, 0.24)");
-    neb.addColorStop(0.58, "rgba(18, 36, 48, 0.16)");
-    neb.addColorStop(1, "rgba(2, 4, 8, 0)");
-  } else {
-    neb.addColorStop(0, "rgba(32, 54, 68, 0.24)");
-    neb.addColorStop(0.38, "rgba(28, 18, 52, 0.16)");
-    neb.addColorStop(0.75, "rgba(8, 14, 24, 0.08)");
-    neb.addColorStop(1, "rgba(2, 4, 8, 0)");
+  // 2. Full-bleed volumetric nebula cloud backdrop
+  if (galaxy.nebula) {
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.rotate(galaxy.angle * 0.22);
+    const nebSpan = Math.hypot(w, h) * 1.08;
+    ctx.globalAlpha = lerp(0.95, 0.72, abyssWeight);
+    ctx.drawImage(galaxy.nebula, -nebSpan * 0.5, -nebSpan * 0.5, nebSpan, nebSpan);
+    ctx.restore();
+    ctx.globalAlpha = 1;
   }
-  ctx.fillStyle = neb;
-  ctx.fillRect(0, 0, w, h);
 
-  // 3D rotation matrices (inclination tilts smoothly across formations for parallax depth)
+  const sprites = galaxy.sprites;
+
+  // 3. Edge-to-edge crisp deep-field background stars
+  ctx.globalCompositeOperation = "screen";
+  for (let i = 0; i < galaxy.fieldStars.length; i++) {
+    const s = galaxy.fieldStars[i];
+    const px = s.u * w;
+    const py = s.v * h;
+    const twinkle = playing ? (0.72 + 0.28 * Math.sin(life.clock * s.twinkleSpeed + s.twinklePhase)) : 0.9;
+    const ds = s.size * ratio * 2.9;
+    ctx.globalAlpha = clamp(s.alpha * twinkle, 0.14, 0.96);
+    ctx.drawImage(sprites["core" + s.tone], px - ds * 0.5, py - ds * 0.5, ds, ds);
+  }
+
+  // 4. Dense full-bleed 3D morphing galaxy & volumetric dust filaments
   const cosA = Math.cos(galaxy.angle);
   const sinA = Math.sin(galaxy.angle);
-  const tilt = lerp(0.92, 0.52, abyssWeight) + Math.sin(life.clock * 0.07) * 0.06;
+  const tilt = lerp(0.82, 0.46, abyssWeight) + Math.sin(life.clock * 0.07) * 0.06;
   const cosT = Math.cos(tilt);
   const sinT = Math.sin(tilt);
-  const roll = -0.24 + scrollFrac * 0.32;
+  const roll = -0.22 + scrollFrac * 0.34;
   const cosR = Math.cos(roll);
   const sinR = Math.sin(roll);
 
-  const focal = 2.4;
-  const span = Math.min(w, h) * (page.wide ? 0.58 : 0.64);
-  const sprites = galaxy.sprites;
-
-  ctx.globalCompositeOperation = "lighter";
+  const focal = 2.35;
+  const span = Math.max(w, h) * 0.68;
 
   for (let i = 0; i < galaxy.particles.length; i++) {
     const p = galaxy.particles[i];
@@ -786,47 +984,53 @@ function drawGalaxy(scroll, dt, pose, pm) {
     const ly = pa[1] + (pb[1] - pa[1]) * fMix;
     const lz = pa[2] + (pb[2] - pa[2]) * fMix;
 
-    // Spin around galactic Z axis (background field stars spin much slower)
-    const rx = p.field ? lx : (lx * cosA - ly * sinA);
-    const ry = p.field ? ly : (lx * sinA + ly * cosA);
+    const rx = lx * cosA - ly * sinA;
+    const ry = lx * sinA + ly * cosA;
     const rz = lz;
 
-    // Tilt in 3D space (X rotation) + subtle roll (Z rotation)
     const ty = ry * cosT - rz * sinT;
     const tz = ry * sinT + rz * cosT;
     const sx3 = rx * cosR - ty * sinR;
     const sy3 = rx * sinR + ty * cosR;
 
-    const depth = focal + tz + 0.85;
+    const depth = focal + tz + 0.78;
     if (depth <= 0.25) continue;
     const persp = focal / depth;
     const px = cx + sx3 * span * persp;
     const py = cy + sy3 * span * persp;
 
-    if (px < -60 || px > w + 60 || py < -60 || py > h + 60) continue;
+    const pad = p.dust ? 180 : 64;
+    if (px < -pad || px > w + pad || py < -pad || py > h + pad) continue;
 
-    // Real depth-of-field: closer particles are larger and softly blurred (bokeh sprite), focal core is crisp
-    const nearness = clamp((1.15 - tz) / 1.9);
-    const isBokeh = nearness > 0.64 && !p.field;
-    const dofScale = isBokeh ? (1.7 + (nearness - 0.64) * 3.2) : (0.75 + nearness * 0.55);
+    const nearness = clamp((1.25 - tz) / 2.1);
+
+    if (p.dust) {
+      const dustSize = p.size * persp * ratio * 3.8;
+      ctx.globalAlpha = clamp(p.alpha * (0.42 + nearness * 0.45), 0.08, 0.68);
+      ctx.drawImage(sprites["dust" + p.tone], px - dustSize * 0.5, py - dustSize * 0.5, dustSize, dustSize);
+      continue;
+    }
+
+    const isBokeh = nearness > 0.68;
+    const dofScale = isBokeh ? (1.55 + (nearness - 0.68) * 2.8) : (0.80 + nearness * 0.55);
     const drawSize = p.size * persp * dofScale * ratio * 3.4;
 
-    const twinkle = playing ? (0.78 + 0.22 * Math.sin(life.clock * p.twinkleSpeed + p.twinklePhase)) : 0.9;
-    const alpha = clamp(p.alpha * twinkle * (0.45 + nearness * 0.65), 0.05, 0.95);
+    const twinkle = playing ? (0.76 + 0.24 * Math.sin(life.clock * p.twinkleSpeed + p.twinklePhase)) : 0.92;
+    const alpha = clamp(p.alpha * twinkle * (0.58 + nearness * 0.52), 0.16, 1.0);
 
-    // In the Abyss formation, draw subtle tangential star-trail arcs for swirling vortex particles
-    if (abyssWeight > 0.25 && !p.field && drawSize > 3) {
-      const trailLen = abyssWeight * (6 + nearness * 14) * ratio;
+    // Tangential star-trail streaks in Abyssal vortex formation
+    if (abyssWeight > 0.25 && drawSize > 2.8) {
+      const trailLen = abyssWeight * (8 + nearness * 18) * ratio;
       const dx = px - cx, dy = py - cy;
       const dist = Math.hypot(dx, dy) || 1;
       const tx = (-dy / dist) * trailLen;
       const ty2 = (dx / dist) * trailLen;
       ctx.strokeStyle = p.tone === "Lumen"
-        ? `rgba(126, 184, 201, ${(alpha * 0.42 * abyssWeight).toFixed(3)})`
+        ? `rgba(146, 218, 240, ${(alpha * 0.52 * abyssWeight).toFixed(3)})`
         : (p.tone === "Violet"
-          ? `rgba(138, 98, 204, ${(alpha * 0.36 * abyssWeight).toFixed(3)})`
-          : `rgba(232, 240, 250, ${(alpha * 0.38 * abyssWeight).toFixed(3)})`);
-      ctx.lineWidth = Math.max(0.8, p.size * 0.45 * ratio);
+          ? `rgba(166, 122, 246, ${(alpha * 0.46 * abyssWeight).toFixed(3)})`
+          : `rgba(244, 249, 255, ${(alpha * 0.48 * abyssWeight).toFixed(3)})`);
+      ctx.lineWidth = Math.max(0.85, p.size * 0.44 * ratio);
       ctx.beginPath();
       ctx.moveTo(px - tx, py - ty2);
       ctx.lineTo(px + tx * 0.35, py + ty2 * 0.35);
@@ -843,23 +1047,18 @@ function drawGalaxy(scroll, dt, pose, pm) {
 
   // Dark abyssal void center in Formation 3
   if (abyssWeight > 0.15) {
-    const abyssR = Math.min(w, h) * 0.14 * abyssWeight;
+    const abyssR = Math.min(w, h) * 0.15 * abyssWeight;
     if (abyssR > 2) {
-    const voidG = ctx.createRadialGradient(cx, cy, 0, cx, cy, abyssR * 1.6);
-    voidG.addColorStop(0, `rgba(0, 0, 0, ${(0.92 * abyssWeight).toFixed(3)})`);
-    voidG.addColorStop(0.55, `rgba(2, 4, 8, ${(0.62 * abyssWeight).toFixed(3)})`);
-    voidG.addColorStop(1, "rgba(0, 0, 0, 0)");
-    ctx.fillStyle = voidG;
-    ctx.beginPath();
-    ctx.arc(cx, cy, abyssR * 1.6, 0, Math.PI * 2);
-    ctx.fill();
+      const voidG = ctx.createRadialGradient(cx, cy, 0, cx, cy, abyssR * 1.65);
+      voidG.addColorStop(0, `rgba(0, 0, 0, ${(0.94 * abyssWeight).toFixed(3)})`);
+      voidG.addColorStop(0.55, `rgba(2, 4, 8, ${(0.66 * abyssWeight).toFixed(3)})`);
+      voidG.addColorStop(1, "rgba(2, 4, 8, 0)");
+      ctx.fillStyle = voidG;
+      ctx.beginPath();
+      ctx.arc(cx, cy, abyssR * 1.65, 0, Math.PI * 2);
+      ctx.fill();
     }
   }
-
-  // Draw the Halo slipspace entrance portal directly behind the Guardian during page load
-  if (pm.active) drawPortalOnGalaxy(ctx, pose, pm);
-
-  galaxy.drawnOnce = true;
 }
 
 /* ---------- Film frames, cut out of their Ink background as they load ---------- */
@@ -950,41 +1149,35 @@ function fillReel() {
   for (let i = 0; i < 5; i++) worker();
 }
 
-function paintReel(context, at, left, top, w, h, alphaScale = 1) {
+function nearestFrames(at) {
   const { frames, count } = reel;
   const spot = clamp(at) * (count - 1);
   let a = Math.floor(spot), b = a + 1;
   while (a >= 0 && !frames[a]) a--;
   while (b < count && !frames[b]) b++;
   if (a < 0) a = b;
-  if (!frames[a]) return;
+  if (!frames[a]) return null;
   let mix = frames[b] && b !== a ? (spot - a) / (b - a) : 0;
   if (mix <= 0.02) mix = 0;
-  context.globalAlpha = (1 - mix) * alphaScale;
-  context.drawImage(frames[a], left, top, w, h);
-  if (mix) {
-    context.globalCompositeOperation = "lighter";
-    context.globalAlpha = mix * alphaScale;
-    context.drawImage(frames[b], left, top, w, h);
-    context.globalCompositeOperation = "source-over";
-  }
-  context.globalAlpha = 1;
+  return { a: frames[a], b: mix ? frames[b] : null, mix };
 }
 
-// Slow, deliberate armor & Lumen eye cycle (~15 seconds full open/close)
+// Smooth, clearly visible ~9.2s armor & glowing Lumen eye cycle
 const REEL_OPEN = 0.72;
-const pingPong = () => 0.5 - 0.5 * Math.cos(life.clock * 0.42);
+const pingPong = () => 0.5 - 0.5 * Math.cos(life.clock * 0.68);
 
 const FRAME_FILL = 0.983, FRAME_MID = 0.497, FRAME_RATIO = 0.8;
-const MATCH = 1.006;
+const MATCH = 1.016;
 
 /* ---------- The living Guardian film: one fixed centered canvas for the whole page ---------- */
 
-const film = { opacity: -1, crossing: 0, context: null };
+const film = { opacity: 1, crossing: 0, context: null, ratio: 1 };
 
 function resizeFilm() {
-  const ratio = Math.min(devicePixelRatio || 1, 1.5);
-  const w = Math.round(filmCanvas.clientWidth * ratio), h = Math.round(filmCanvas.clientHeight * ratio);
+  const ratio = safeRatio();
+  const w = Math.max(1, Math.round(innerWidth * ratio));
+  const h = Math.max(1, Math.round(innerHeight * ratio));
+  film.ratio = ratio;
   if (filmCanvas.width === w && filmCanvas.height === h) return;
   filmCanvas.width = w;
   filmCanvas.height = h;
@@ -992,12 +1185,24 @@ function resizeFilm() {
 
 function startFilm() {
   film.context = filmCanvas.getContext("2d");
+  filmCanvas.style.opacity = "1";
   resizeFilm();
   if (galaxyCanvas) {
     galaxy.ctx = galaxyCanvas.getContext("2d");
     galaxy.sprites = buildSprites();
+    galaxy.fieldStars = buildFieldStars();
     galaxy.particles = buildGalaxyParticles();
     resizeGalaxy();
+  }
+  if (portalCanvas) {
+    portal.ctx = portalCanvas.getContext("2d");
+    if (portal.active) {
+      portalCanvas.style.display = "block";
+      portalCanvas.style.opacity = "1";
+      resizePortal();
+    } else {
+      teardownPortal();
+    }
   }
   return openReel().then(() => {
     portal.started = true;
@@ -1005,64 +1210,88 @@ function startFilm() {
   });
 }
 
-function drawFilm(pose, scroll, pm) {
+function drawFilm(pose, pm) {
   const ctx = film.context;
-  const ratio = filmCanvas.width / filmCanvas.clientWidth;
-  ctx.clearRect(0, 0, filmCanvas.width, filmCanvas.clientHeight);
+  const ratio = film.ratio;
+
+  // Bulletproof full-canvas reset every single frame (eliminates any Skia/ANGLE partial-clear horizontal line)
+  hardClear(ctx, filmCanvas);
 
   if (pm.guardianAlpha <= 0.005 || pose.h <= 4) return;
 
-  const pullDepthScale = 1 + clamp(drag.y / (Math.max(200, pose.h) * 2.6), -0.05, 0.06);
-  const totalScale = pm.guardianScale * pullDepthScale;
-  const fh = Math.max(0, (pose.h * breath() / MATCH / FRAME_FILL) * totalScale * ratio);
-  if (fh <= 4) return;
-  const fw = fh * FRAME_RATIO;
-  const cx = (pose.x + drag.x) * ratio;
-  const cy = (pose.y + drag.y - lift() * pose.h * pm.guardianScale) * ratio;
+  const fhCss = Math.max(0, (pose.h * breath() / MATCH / FRAME_FILL) * pm.guardianScale);
+  if (fhCss <= 4) return;
+  const fwCss = fhCss * FRAME_RATIO;
+  const leftCss = pose.x - fwCss * 0.5;
+  const topCss = (pose.y - lift() * pose.h * pm.guardianScale) - fhCss * FRAME_MID;
+
+  drag.lastBox = { left: leftCss, top: topCss, w: fwCss, h: fhCss };
+
+  const fh = fhCss * ratio;
+  const fw = fwCss * ratio;
+  const left = leftCss * ratio;
+  const top = topCss * ratio;
+  const cx = pose.x * ratio;
+  const cy = (pose.y - lift() * pose.h * pm.guardianScale) * ratio;
+
+  const overallAlpha = clamp(pm.guardianAlpha, 0, 1);
 
   ctx.save();
-  ctx.translate(cx, cy);
-  if (Math.abs(drag.rot) > 0.0005) ctx.rotate(drag.rot);
+  ctx.globalCompositeOperation = "source-over";
 
-  // Subtle steady blue eye/core ambient pulse on Ink, plus stronger cool blue aura during emergence or grab
-  const onInk = 1 - groundAt(scroll + pose.y);
-  const idleGlow = onInk * (0.10 + 0.08 * humanBreath(life.clock));
-  const auraStrength = Math.max(idleGlow, pm.auraAlpha * 0.72, drag.glow * 0.65);
-
+  // Calm, visibly living Lumen blue eye & core glow synced to the ~4.6s breath (subtle & refined, never a flat disc)
+  const breathPulse = humanBreath(life.clock);
+  const auraStrength = Math.max(0.16 + 0.22 * breathPulse, pm.auraAlpha * 0.70) * overallAlpha;
   if (auraStrength > 0.02) {
-    const auraR = Math.max(0, fh * (0.46 + drag.glow * 0.14 + pm.auraAlpha * 0.18));
+    const auraR = Math.max(0, fh * (0.36 + breathPulse * 0.04 + pm.auraAlpha * 0.14));
     if (auraR > 2) {
-    const ag = ctx.createRadialGradient(0, -fh * 0.06, auraR * 0.08, 0, -fh * 0.04, auraR);
-    ag.addColorStop(0, `rgba(168, 232, 255, ${(0.55 * auraStrength).toFixed(3)})`);
-    ag.addColorStop(0.42, `rgba(126, 184, 201, ${(0.32 * auraStrength).toFixed(3)})`);
-    if (pm.auraAlpha > 0.05) {
-      ag.addColorStop(0.72, `rgba(122, 82, 214, ${(0.18 * pm.auraAlpha).toFixed(3)})`);
-    }
-    ag.addColorStop(1, "rgba(0, 0, 0, 0)");
-    ctx.fillStyle = ag;
-    ctx.beginPath();
-    ctx.arc(0, -fh * 0.04, auraR, 0, Math.PI * 2);
-    ctx.fill();
-    }
-  }
-
-  // Soft feathered magnetic cyan halo flare while held in Grab-and-Move
-  if (drag.glow > 0.03) {
-    const ringR = fh * (0.44 + 0.025 * Math.sin(life.clock * 3.2));
-    if (ringR > 6) {
-      const mg = ctx.createRadialGradient(0, -fh * 0.04, ringR * 0.52, 0, -fh * 0.04, ringR);
-      mg.addColorStop(0, "rgba(0, 0, 0, 0)");
-      mg.addColorStop(0.55, `rgba(126, 184, 201, ${(0.24 * drag.glow).toFixed(3)})`);
-      mg.addColorStop(0.82, `rgba(176, 234, 255, ${(0.32 * drag.glow).toFixed(3)})`);
-      mg.addColorStop(1, "rgba(0, 0, 0, 0)");
-      ctx.fillStyle = mg;
+      const ag = ctx.createRadialGradient(cx, cy - fh * 0.06, auraR * 0.06, cx, cy - fh * 0.04, auraR);
+      ag.addColorStop(0, `rgba(172, 236, 255, ${(0.46 * auraStrength).toFixed(3)})`);
+      ag.addColorStop(0.45, `rgba(126, 184, 201, ${(0.24 * auraStrength).toFixed(3)})`);
+      ag.addColorStop(1, "rgba(126, 184, 201, 0)");
+      ctx.fillStyle = ag;
       ctx.beginPath();
-      ctx.arc(0, -fh * 0.04, ringR, 0, Math.PI * 2);
+      ctx.arc(cx, cy - fh * 0.04, auraR, 0, Math.PI * 2);
       ctx.fill();
     }
   }
 
-  paintReel(ctx, REEL_OPEN * pingPong(), -fw / 2, -fh * FRAME_MID, fw, fh, pm.guardianAlpha);
+  // Draw the Guardian (fast direct draw when at rest, localized 2D spring-mesh deformation when grabbing a body part!)
+  const pair = nearestFrames(REEL_OPEN * pingPong());
+  if (pair) {
+    if (drag.deforming) {
+      ctx.globalAlpha = overallAlpha;
+      drawDeformedFrame(ctx, pair.a, left, top, fw, fh, ratio);
+      if (pair.b && pair.mix > 0.04) {
+        ctx.globalAlpha = overallAlpha * pair.mix;
+        drawDeformedFrame(ctx, pair.b, left, top, fw, fh, ratio);
+      }
+    } else {
+      ctx.globalAlpha = overallAlpha;
+      ctx.drawImage(pair.a, left, top, fw, fh);
+      if (pair.b && pair.mix > 0.04) {
+        ctx.globalAlpha = overallAlpha * pair.mix;
+        ctx.drawImage(pair.b, left, top, fw, fh);
+      }
+    }
+  }
+
+  // Subtle localized energy shimmer ONLY at the grabbed armor region (no giant flat circular disc!)
+  if (drag.glow > 0.03) {
+    const gx = left + drag.grabU * fw + drag.pullX * ratio * 0.85;
+    const gy = top + drag.grabV * fh + drag.pullY * ratio * 0.85;
+    const gr = Math.max(24 * ratio, fh * 0.16);
+    const lg = ctx.createRadialGradient(gx, gy, gr * 0.05, gx, gy, gr);
+    lg.addColorStop(0, `rgba(216, 248, 255, ${(0.55 * drag.glow).toFixed(3)})`);
+    lg.addColorStop(0.42, `rgba(126, 184, 201, ${(0.28 * drag.glow).toFixed(3)})`);
+    lg.addColorStop(1, "rgba(126, 184, 201, 0)");
+    ctx.globalAlpha = 1;
+    ctx.fillStyle = lg;
+    ctx.beginPath();
+    ctx.arc(gx, gy, gr, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
   ctx.restore();
 }
 
@@ -1078,25 +1307,26 @@ function stepFilm(scroll, dt) {
   }
 
   settle(dt);
-  stepDrag(dt);
+  stepMesh(Math.min(0.12, dt));
   const pose = place(scroll);
   drag.lastPose = pose;
 
   if (portal.active && portal.started && playing) {
-    portal.t = Math.min(PORTAL_DURATION, portal.t + dt);
+    if (!portal.startMs) portal.startMs = performance.now() - portal.t * 1000;
+    portal.t = Math.min(PORTAL_DURATION, (performance.now() - portal.startMs) / 1000);
     if (portal.t >= PORTAL_DURATION) {
-      portal.active = false;
-      portal.done = true;
+      teardownPortal();
     }
   }
   const pm = portalMetrics(portal.t);
 
   const target = pm.active ? 1 : presence(scroll, pose, gone);
-  film.opacity = film.opacity < 0 ? target : lerp(film.opacity, target, 1 - Math.exp(-5 * dt));
+  film.opacity = lerp(film.opacity, target, 1 - Math.exp(-5 * dt));
   filmCanvas.style.opacity = film.opacity.toFixed(3);
 
-  drawGalaxy(scroll, dt, pose, pm);
-  drawFilm(pose, scroll, pm);
+  drawGalaxy(scroll, dt);
+  if (pm.active) drawPortal(pose, pm);
+  drawFilm(pose, pm);
 }
 
 /* ---------- Drifting headlines and the pinned showcase ---------- */
@@ -1153,19 +1383,11 @@ let glide = null;
 
 /* ---------- One loop for everything ---------- */
 
-function paintHeader(scroll) {
-  const line = scroll + page.head / 2;
-  const next = groundAt(line) > 0.5 ? "stone" : "ink";
-  if (header.dataset.ground !== next) header.dataset.ground = next;
-}
-
 function draw(now) {
   const dt = life.last ? clamp((now - life.last) / 1000, 0, 0.1) : 0.016;
   life.last = now;
   if (playing) life.clock += dt;
-  const scroll = scrollY;
-  paintHeader(scroll);
-  stepFilm(scroll, dt);
+  stepFilm(scrollY, dt);
 }
 
 function tick(now) {
@@ -1178,6 +1400,7 @@ function relayout() {
   measure();
   resizeFilm();
   resizeGalaxy();
+  if (portal.active) resizePortal();
 }
 
 async function startEngine() {
@@ -1201,27 +1424,43 @@ toggles.forEach((button) => button.addEventListener("click", () => {
   if (playing && reel.first) fillReel();
 }));
 
-// Lightweight read-only telemetry for automated verification
 window.__ancilla = {
   getState: () => ({
     breathPeriod: BREATH_PERIOD,
+    breathScale: Number(breath().toFixed(4)),
+    breathLift: Number(lift().toFixed(4)),
     portalActive: portal.active,
     portalDone: portal.done,
     portalT: Number(portal.t.toFixed(3)),
+    portalHidden: portalCanvas ? (portalCanvas.style.display === "none" && portalCanvas.width === 0) : true,
     dragActive: drag.active,
-    dragX: Number(drag.x.toFixed(2)),
-    dragY: Number(drag.y.toFixed(2)),
-    dragRot: Number(drag.rot.toFixed(4)),
+    dragDeforming: drag.deforming,
+    grabU: Number(drag.grabU.toFixed(3)),
+    grabV: Number(drag.grabV.toFixed(3)),
+    meshMaxDisp: Number(drag.maxDisp.toFixed(2)),
+    meshOppositeDisp: Number(drag.oppositeDisp.toFixed(2)),
     dragGlow: Number(drag.glow.toFixed(3)),
     galaxyFormation: Number(galaxy.formation.toFixed(3)),
     galaxyParticles: galaxy.particles.length,
+    fieldStars: galaxy.fieldStars.length,
     pose: { ...drag.lastPose },
+    box: { ...drag.lastBox },
   }),
   setPortalTime: (t) => {
     portal.started = true;
     portal.t = clamp(t, 0, PORTAL_DURATION);
-    portal.done = portal.t >= PORTAL_DURATION;
-    portal.active = !portal.done;
+    if (portal.t >= PORTAL_DURATION) {
+      teardownPortal();
+    } else {
+      portal.done = false;
+      portal.active = true;
+      portal.startMs = performance.now() - portal.t * 1000;
+      if (portalCanvas) {
+        portalCanvas.style.display = "block";
+        portalCanvas.style.opacity = "1";
+        resizePortal();
+      }
+    }
   },
 };
 
