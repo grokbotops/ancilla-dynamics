@@ -3,186 +3,213 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="Software built for the way your business works. Done-for-you systems for clinics and trade shops. Based in Humble, TX, serving Houston and remote clients.">
-  <title>Ancilla Dynamics: Software built for the way your business works</title>
+  <title>Ancilla Dynamics: Software that fits how you work</title>
+  <meta name="description" content="We build simple software and do remote digital work for clinics, trade shops, and local teams. Based in Humble, Texas. We stay to help after launch.">
+  <meta name="theme-color" content="#0B0F14">
   <link rel="canonical" href="https://ancilladynamics.com/">
   <link rel="icon" href="data:,">
   <script>document.documentElement.classList.add('js')</script>
-  <link rel="preload" as="image" type="image/webp" href="/assets/emblem/ancilla-emblem-ink.webp" fetchpriority="high">
+  <link rel="preload" as="image" type="image/webp" href="/assets/emblem/film-mobile/f-001.webp" media="(max-width: 899px)" fetchpriority="high">
+  <link rel="preload" as="image" type="image/webp" href="/assets/emblem/film-desktop/f-001.webp" media="(min-width: 900px)" fetchpriority="high">
   <link rel="preload" as="font" type="font/woff2" href="/assets/fonts/archivo-latin-var.woff2" crossorigin>
+  <link rel="preload" as="font" type="font/woff2" href="/assets/fonts/instrument-serif-italic-latin.woff2" crossorigin>
   <link rel="stylesheet" href="/assets/styles.css">
-  <script defer src="/assets/motion.js" onerror="document.documentElement.classList.remove('js')"></script>
+  <script type="module" src="/assets/motion.js" onerror="document.documentElement.classList.remove('js')"></script>
 </head>
 <body>
   <a class="skip" href="#main">Skip to main content</a>
-  <header class="site-header">
-    <div class="wrap site-header__bar">
+  <header class="site-header" data-ground="ink">
+    <div class="site-header__bar">
       <a class="wordmark" href="/">Ancilla Dynamics</a>
       <nav class="nav" aria-label="Main">
         <a href="/clinics/">Clinics</a>
         <a href="/trades/">Trades</a>
-        <a href="#how-we-work">How we work</a>
-        <a href="#contact">Contact</a>
-        <a class="header-book" href="https://calendar.app.google/orfJh9ZgSDmi8wMP6">Book a call</a>
+        <a class="nav__book" href="https://calendar.app.google/orfJh9ZgSDmi8wMP6">Book a call</a>
       </nav>
     </div>
   </header>
+  <canvas id="emblem-webgl-canvas" aria-hidden="true"></canvas>
+
   <main id="main" tabindex="-1">
-    <section class="stage" aria-labelledby="title">
-      <div class="pin">
-        <div class="scene scene--ink">
-          <div class="plate reel">
-            <picture>
-              <source type="image/webp" srcset="/assets/emblem/ancilla-emblem-ink.webp">
-              <img class="reel__still" src="/assets/emblem/ancilla-emblem-ink.png" width="1024" height="1280" alt="Ancilla Dynamics emblem" fetchpriority="high">
-            </picture>
-            <video class="reel__video" autoplay muted loop playsinline width="1080" height="1350"
-              poster="/assets/emblem/ancilla-emblem-ink.webp" aria-hidden="true" tabindex="-1"
-              data-webm="/assets/emblem/ancilla-emblem-living-reel-15s.webm"
-              data-mp4="/assets/emblem/ancilla-emblem-living-reel-15s.mp4"></video>
-            <span class="reel__feather" aria-hidden="true"></span>
-          </div>
-          <div class="hero__copy">
-            <h1 id="title">Software built for the way your business works</h1>
-            <p>Based in Humble, Texas. We work with businesses across the Houston area and remotely.</p>
-            <a class="button hero__book" href="https://calendar.app.google/orfJh9ZgSDmi8wMP6">Book a call</a>
-          </div>
-          <button class="motion-toggle" type="button" aria-pressed="false">Pause motion</button>
-        </div>
-        <div class="scene scene--stone">
-          <img class="plate" src="/assets/emblem/ancilla-emblem-stone.webp" width="1024" height="1280" alt="Ancilla Dynamics emblem">
-          <p class="lead">We build software around the way your business already runs. We set it up for you, fix the problems that cost you time, and help you bring in customers. After launch, we keep supporting what we built.</p>
-        </div>
-        <i class="edge" aria-hidden="true"></i>
-      </div>
-    </section>
-
-    <section class="ground-stone section" id="offerings" aria-labelledby="offerings-title">
-      <div class="section__inner">
-        <h2 class="visually-hidden" id="offerings-title">What we build</h2>
-        <article class="offer rise" data-offering="owner-dashboard">
-          <div>
-            <h2>Ancilla Owner Dashboard</h2>
-            <p class="lead">One screen for the calls, requests, and work that need your attention, whatever kind of business you run.</p>
-          </div>
-          <div class="panel">
-            <p class="sample">Illustration, sample data</p>
-            <p>Calls to return</p>
-            <ul>
-              <li>Sample task A</li>
-              <li>Sample task B</li>
-            </ul>
-            <p>Open requests</p>
-            <ul>
-              <li>Sample task C</li>
-            </ul>
-            <p>Work in progress</p>
-            <ul>
-              <li>Sample task D</li>
-            </ul>
-          </div>
-        </article>
-        <article class="offer offer--flip rise" data-offering="hvac-front-desk">
-          <div class="panel">
-            <p class="sample">Illustration, sample data</p>
-            <p class="call-line">Sample caller is on the line.</p>
-            <p class="call-line">The front desk takes the message.</p>
-            <p class="call-line">A callback is booked.</p>
-            <p class="call-line">The owner gets an email summary.</p>
-          </div>
-          <div>
-            <h2>HVAC Front Desk</h2>
-            <p class="lead">Answers your calls, takes messages, books callbacks, and emails you a summary.</p>
-          </div>
-        </article>
-        <article class="offer offer--wide rise" data-offering="remote-operations">
-          <div>
-            <h2>Remote Digital &amp; AI Operations</h2>
-            <p class="lead">Lead generation, pages, GoHighLevel automations, and a social and video studio. All of it is remote digital and AI work.</p>
-          </div>
-          <div class="panel">
-            <p class="sample">Illustration, sample data</p>
-            <span class="signal" aria-hidden="true"></span>
-            <div class="stations">
-              <div class="station">Lead generation</div>
-              <div class="station">Pages</div>
-              <div class="station">GoHighLevel automations</div>
-              <div class="station">Social and video studio</div>
-            </div>
-          </div>
-        </article>
-      </div>
-    </section>
-
-    <section class="chamber ground-ink" id="how-we-work" aria-labelledby="how-title">
-      <div class="chamber__pin wrap chamber__layout">
-        <div class="chamber__visual">
-          <img src="/assets/emblem/ancilla-emblem-alpha.webp" width="1024" height="1280" alt="Ancilla Dynamics emblem">
-        </div>
-        <div>
-          <h2 id="how-title">How we work</h2>
-          <ol class="chamber__steps" role="list">
-            <li>Tell us what is going wrong in your business and what you want to change.</li>
-            <li>We learn how your business runs today and recommend what to build.</li>
-            <li>We build it with you and give you a fixed price in writing before any work starts.</li>
-            <li>After launch, we support what we built and help you run it.</li>
-          </ol>
-          <button class="motion-toggle" type="button" aria-pressed="false">Pause motion</button>
+    <section class="opening hero--film" data-ground="ink" data-side="right" aria-labelledby="title">
+      <div class="opening__stage">
+        <canvas id="hero-film-canvas" aria-hidden="true"></canvas>
+        <div class="berth"></div>
+        <div class="opening__copy">
+          <h1 class="display display--xl" id="title">Software that fits how you <em>work.</em></h1>
+          <p class="lede">We build simple tools for clinics, trade shops, and local teams. We set them up. Then we stay and help.</p>
+          <div class="actions"><a class="button" href="https://calendar.app.google/orfJh9ZgSDmi8wMP6">Book a call</a></div>
+          <p class="mono">Humble, Texas. Houston and remote.</p>
         </div>
       </div>
     </section>
 
-    <section class="ground-stone section" id="who-we-work-with" aria-labelledby="routes-title">
-      <div class="section__inner">
-        <h2 id="routes-title">Who we work with</h2>
-        <div class="doors">
-          <article class="door door--clinics rise">
-            <h3>For clinics</h3>
-            <p>If you run an independent medical or wellness clinic on GoHighLevel, we build and fix your pages, follow-ups, booking calendars, forms, and workflows for a flat monthly price.</p>
-            <a href="/clinics/">See clinic services</a>
-          </article>
-          <article class="door door--trades rise">
-            <h3>For trades</h3>
-            <p>If you run a trade shop, our AI front desk answers your business line, takes messages, and books callbacks for your team.</p>
-            <a href="/trades/">See trades services</a>
-          </article>
+    <section class="section" data-ground="ink" data-side="right" aria-labelledby="problem-title">
+      <div class="col">
+        <h2 class="kinetic display display--l" id="problem-title">
+          <span data-drift>Calls get missed.</span>
+          <span data-drift>Notes get lost.</span>
+          <span data-drift>Money gets</span>
+          <span data-drift>hard to <em>see.</em></span>
+        </h2>
+        <p class="lede">You do not need ten more apps. You need a few good tools that work together. That is what we build.</p>
+      </div>
+    </section>
+
+    <div class="tide tide--to-stone" data-tide="right left" aria-hidden="true"></div>
+
+    <section class="showcase section section--flush-top" id="services" data-ground="stone" data-side="left" aria-labelledby="services-title">
+      <div class="showcase__pin">
+        <div class="col showcase__head">
+          <h2 class="mono" id="services-title">What we build</h2>
+          <p class="mono showcase__count" aria-hidden="true">01 / 04</p>
         </div>
+        <div class="col showcase__window">
+          <div class="showcase__track">
+              <article class="panel" data-offering="owner-dashboard">
+                <span class="num">01</span>
+                <h3 class="panel__name display display--l">Ancilla Owner Dashboard</h3>
+                <p class="lede">See your whole business on one clear screen, every day. It works for many kinds of businesses.</p>
+                <ul class="facts">
+                  <li><strong>Calls</strong> <span>Who called, and who needs a call back.</span></li>
+                  <li><strong>Jobs</strong> <span>What is booked, and what is done.</span></li>
+                  <li><strong>Invoices</strong> <span>What you sent, and what is still owed.</span></li>
+                  <li><strong>Money</strong> <span>What came in, and what went out.</span></li>
+                </ul>
+              </article>
+              <article class="panel" data-offering="hvac-front-desk">
+                <span class="num">02</span>
+                <h3 class="panel__name display display--l">HVAC Front Desk</h3>
+                <p class="lede">An AI phone desk that answers when your shop gets a call. You get the facts in one short email.</p>
+                <ul class="facts">
+                  <li><strong>Answers</strong> <span>It picks up calls to your shop.</span></li>
+                  <li><strong>Listens</strong> <span>It takes a clear message.</span></li>
+                  <li><strong>Plans</strong> <span>It sets a time to call back.</span></li>
+                  <li><strong>Reports</strong> <span>It emails the owner a summary.</span></li>
+                </ul>
+              </article>
+              <article class="panel" data-offering="remote-operations">
+                <span class="num">03</span>
+                <h3 class="panel__name display display--l">Remote Digital <em>&amp;</em> AI Operations</h3>
+                <p class="lede">We do your digital work from a laptop. All of it is remote.</p>
+                <ul class="facts">
+                  <li><strong>Websites</strong> <span>Clear pages that load fast.</span></li>
+                  <li><strong>Leads</strong> <span>Pages and forms that help people reach you.</span></li>
+                  <li><strong>Workflows</strong> <span>Steps that run without you typing them again.</span></li>
+                  <li><strong>Graphics</strong> <span>Posts, ads, and flyers.</span></li>
+                  <li><strong>Video editing</strong> <span>You send the clips. We cut them.</span></li>
+                </ul>
+              </article>
+              <article class="panel" data-offering="custom-builds">
+                <span class="num">04</span>
+                <h3 class="panel__name display display--l">Custom <em>Builds</em></h3>
+                <p class="lede">Tools and AI workflows made for the way your team works.</p>
+                <ul class="facts">
+                  <li><strong>Real estate</strong> <span>Tools for agents and teams.</span></li>
+                  <li><strong>Service teams</strong> <span>Tools for the job that slows you down.</span></li>
+                  <li><strong>Price</strong> <span>A fixed price in writing before work starts.</span></li>
+                </ul>
+                <p class="fine">We also build lead capture pages, follow-up workflows, and booking automations for real estate agents inside their own GoHighLevel account.</p>
+              </article>
+          </div>
+        </div>
+        <div class="col showcase__bar" aria-hidden="true"><i></i></div>
       </div>
     </section>
 
-    <section class="ground-stone section" id="custom-builds" aria-labelledby="custom-title">
-      <div class="section__inner custom-block">
-        <h2 class="rise" id="custom-title">Custom builds</h2>
-        <p>Have a different problem slowing you down? Every custom build is quoted after a free 15-minute call. The price depends on the job it does, the tools it has to work with (your phone, calendar, invoicing, or CRM), and the time to build it. You get a fixed price in writing before any work starts. You pay half upfront and the other half once it works the way we agreed.</p>
-        <p>We also build lead capture pages, follow-up workflows, and booking automations for real estate agents inside their own GoHighLevel account.</p>
-        <p>Email us to book a free 15-minute call: <a href="mailto:contact@ancilladynamics.com">contact@ancilladynamics.com</a></p>
+    <section class="section" data-ground="stone" data-side="left" aria-labelledby="doors-title">
+      <div class="col">
+        <h2 class="display display--l section__title" id="doors-title" data-reveal="up">Pick your <em>door.</em></h2>
+        <a class="door" href="/clinics/">
+          <span class="door__name display display--l">Clinics <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12h19M13 4l8 8-8 8"/></svg></span>
+          <span class="door__text">Help with calls, a clear view for the owner, and websites.</span>
+        </a>
+        <a class="door" href="/trades/">
+          <span class="door__name display display--l">Trades <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12h19M13 4l8 8-8 8"/></svg></span>
+          <span class="door__text">A phone desk that answers while your hands are full.</span>
+        </a>
       </div>
     </section>
 
-    <section class="ground-ink section" id="contact" aria-labelledby="contact-title">
-      <div class="section__inner book-block">
-        <h2 id="contact-title">Contact</h2>
-        <div class="book-row">
-          <a href="mailto:contact@ancilladynamics.com">contact@ancilladynamics.com</a>
-          <a class="button" href="https://calendar.app.google/orfJh9ZgSDmi8wMP6">Book a call</a>
+    <div class="tide tide--to-ink" data-tide="left right" aria-hidden="true"></div>
+
+    <section class="section section--flush-top" data-ground="ink" data-side="right" aria-labelledby="how-title">
+      <div class="col">
+        <h2 class="display display--l section__title" id="how-title" data-reveal="up">How we <em>work.</em></h2>
+        <ol class="ledger">
+          <li>
+            <span class="num">01</span>
+            <h3 class="display display--m">You tell us</h3>
+            <p>Tell us what is going wrong and what you want to change.</p>
+          </li>
+          <li>
+            <span class="num">02</span>
+            <h3 class="display display--m">We learn</h3>
+            <p>We look at how your business runs today. Then we tell you what we would build.</p>
+          </li>
+          <li>
+            <span class="num">03</span>
+            <h3 class="display display--m">We build</h3>
+            <p>You get a fixed price in writing first. Then we build it and test it with you.</p>
+          </li>
+          <li>
+            <span class="num">04</span>
+            <h3 class="display display--m">We stay</h3>
+            <p>Every build comes with support after launch. If something breaks, you call us.</p>
+          </li>
+        </ol>
+      </div>
+    </section>
+
+    <section class="closing section" data-ground="ink" aria-labelledby="closing-title">
+      <div class="col">
+        <h2 class="display display--xl" id="closing-title" data-reveal="up">Tell us what slows you <em>down.</em></h2>
+        <p class="lede">Pick a time that works for you. We will talk about your business in plain words.</p>
+        <a class="button" href="https://calendar.app.google/orfJh9ZgSDmi8wMP6">Book a call</a>
+        <div class="contacts mono">
+          <a class="contact-line" href="mailto:contact@ancilladynamics.com">contact@ancilladynamics.com</a>
+          <a class="contact-line" href="tel:+18559129499">(855) 912-9499</a>
         </div>
       </div>
     </section>
   </main>
+
   <footer class="site-footer">
-    <div class="wrap site-footer__inner">
-      <p>&copy; 2026 Ancilla Dynamics LLC. All rights reserved.</p>
-      <p class="sms-note">Front Desk Alerts SMS disclosures live on <a href="/trades/#text-program-heading">For trades</a> and <a href="/terms/">SMS terms</a>.</p>
-      <nav aria-label="Legal">
-        <a href="/privacy/">Privacy</a>
-        <a href="/terms/">SMS terms</a>
-      </nav>
+    <div class="col">
+      <div class="footer__grid">
+        <div>
+          <p class="footer__name">Ancilla Dynamics LLC</p>
+          <p>Humble, Texas. We work across the Houston area and remotely.</p>
+        </div>
+        <div>
+          <h2 class="mono">Contact</h2>
+          <ul>
+            <li><a href="https://calendar.app.google/orfJh9ZgSDmi8wMP6">Book a call</a></li>
+            <li><a href="mailto:contact@ancilladynamics.com">Email us</a></li>
+            <li class="mono"><a class="wide-only" href="tel:+18559129499">(855) 912-9499</a></li>
+          </ul>
+        </div>
+        <div>
+          <h2 class="mono">Pages</h2>
+          <ul>
+            <li><a href="/">Home</a></li>
+            <li><a href="/clinics/">Clinics</a></li>
+            <li><a href="/trades/">Trades</a></li>
+          </ul>
+        </div>
+        <div>
+          <h2 class="mono">Legal</h2>
+          <ul>
+            <li><a href="/privacy/">Privacy</a></li>
+            <li><a href="/terms/">SMS terms</a></li>
+          </ul>
+        </div>
+      </div>
+      <div class="footer__end">
+        <p>&copy; 2026 Ancilla Dynamics LLC. Front Desk Alerts SMS disclosures live on <a href="/trades/#text-program-heading">the trades page</a>.</p>
+        <button class="motion-toggle" type="button" aria-pressed="false">Pause motion</button>
+      </div>
     </div>
   </footer>
-  <nav class="bar" aria-label="Phone">
-    <a href="/clinics/">Clinics</a>
-    <a href="/trades/">Trades</a>
-    <a class="bar__book" href="https://calendar.app.google/orfJh9ZgSDmi8wMP6">Book a call</a>
-  </nav>
 </body>
 </html>
