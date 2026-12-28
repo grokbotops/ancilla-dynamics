@@ -3,338 +3,175 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="We build and fix the GoHighLevel pages, follow-ups, booking calendars, forms, and workflows for independent medical and wellness clinics.">
-  <title>GoHighLevel help for your clinic: Ancilla Dynamics</title>
+  <title>Clinics: Ancilla Dynamics</title>
+  <meta name="description" content="Front desk call coverage, a clear view for the owner, websites, and remote digital work for independent medical and wellness clinics.">
+  <meta name="theme-color" content="#0B0F14">
   <link rel="canonical" href="https://ancilladynamics.com/clinics/">
   <link rel="icon" href="data:,">
   <script>document.documentElement.classList.add('js')</script>
-  <link rel="preload" href="/assets/fonts/archivo-latin-var.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="preload" href="/assets/fonts/plex-mono-400-latin.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="preload" as="image" type="image/webp" href="/assets/emblem/ancilla-emblem-stone.webp">
+  <link rel="preload" as="font" type="font/woff2" href="/assets/fonts/archivo-latin-var.woff2" crossorigin>
+  <link rel="preload" as="font" type="font/woff2" href="/assets/fonts/instrument-serif-italic-latin.woff2" crossorigin>
   <link rel="stylesheet" href="/assets/styles.css">
-  <script defer src="/assets/motion.js" onerror="document.documentElement.classList.remove('js')"></script>
+  <script type="module" src="/assets/motion.js" onerror="document.documentElement.classList.remove('js')"></script>
 </head>
 <body>
   <a class="skip" href="#main">Skip to main content</a>
-  <header class="site-header">
-    <div class="wrap site-header__bar">
+  <header class="site-header" data-ground="ink">
+    <div class="site-header__bar">
       <a class="wordmark" href="/">Ancilla Dynamics</a>
       <nav class="nav" aria-label="Main">
-        <a href="/">Home</a>
+        <a href="/clinics/" aria-current="page">Clinics</a>
         <a href="/trades/">Trades</a>
-        <a href="#price">Price</a>
-        <a href="#contact">Contact</a>
-        <a class="header-book" href="https://calendar.app.google/orfJh9ZgSDmi8wMP6">Book a call</a>
+        <a class="nav__book" href="https://calendar.app.google/orfJh9ZgSDmi8wMP6">Book a call</a>
       </nav>
     </div>
   </header>
+  <canvas id="galaxy-canvas" aria-hidden="true"></canvas>
+  <canvas id="portal-canvas" aria-hidden="true"></canvas>
+  <canvas id="hero-film-canvas" aria-hidden="true"></canvas>
+
   <main id="main" tabindex="-1">
-    <section class="opening opening--stone">
-      <div>
-        <h1>GoHighLevel help for your clinic</h1>
-        <p class="lead">We build and fix the GoHighLevel pages, follow-ups, booking calendars, forms, and workflows for independent medical and wellness clinics. You send a request, and we do the work for you.</p>
-        <a class="button button--ink" href="https://calendar.app.google/orfJh9ZgSDmi8wMP6">Book a call</a>
-      </div>
-      <img class="opening__art rise" src="/assets/emblem/ancilla-emblem-stone.webp" width="1024" height="1280" alt="Ancilla Dynamics emblem">
-    </section>
-
-    <section class="price" id="price" aria-labelledby="price-title">
-      <div class="wrap price__grid">
-        <h2 id="price-title">Price and terms</h2>
-        <p class="price__amount">The price is <span class="num">$1,000</span> a month, flat.</p>
-        <p class="lead">The plan is month to month. You can cancel anytime by giving 14 days' notice.</p>
-      </div>
-    </section>
-
-    <section class="engine ground-ink" id="how-a-request-moves" aria-labelledby="engine-title" data-engine>
-      <div class="wrap engine__intro">
-        <h2 id="engine-title">How a request moves through the build</h2>
-        <p class="lead">This is an illustration of the kinds of work we do. Each one is its own request, and it is not a promise of bookings or results.</p>
-      </div>
-
-      <div class="wrap engine__track" data-engine-track>
-        <div class="engine__stage" data-engine-stage>
-          <div class="engine__rail" aria-hidden="true">
-            <span class="engine__mark" data-engine-mark>Request</span>
-            <span class="engine__mark" data-engine-mark>Page</span>
-            <span class="engine__mark" data-engine-mark>Follow-up</span>
-            <span class="engine__mark" data-engine-mark>Calendar</span>
-            <span class="engine__bar" data-clip style="--k: engine-bar; --s: 0; --e: 100"></span>
-          </div>
-          <svg class="engine__art" viewBox="0 0 640 560" role="img" aria-labelledby="engine-art-title engine-art-desc">
-            <title id="engine-art-title">How a request moves through the build</title>
-            <desc id="engine-art-desc">A request enters your GoHighLevel account and becomes a landing page. The page connects to an email and text follow-up, and the follow-up connects to a booking calendar with one time selected.</desc>
-            <defs>
-              <pattern id="engine-cells" x="44" y="352" width="36" height="40" patternUnits="userSpaceOnUse">
-                <rect class="outline" x="0.5" y="0.5" width="31" height="35"/>
-              </pattern>
-            </defs>
-
-            <g class="outline">
-              <rect x="24" y="40" width="208" height="200"/>
-              <rect x="296" y="40" width="320" height="312"/>
-              <rect x="296" y="416" width="320" height="112"/>
-              <rect x="24" y="296" width="216" height="240"/>
-              <path d="M264 8 H632 V552 H8 V256 H264 Z"/>
-            </g>
-
-            <rect class="plate" x="24" y="40" width="208" height="200"/>
-            <rect class="plate" data-clip style="--k: engine-fade; --s: 25; --e: 32" x="296" y="40" width="320" height="312"/>
-            <rect class="plate" data-clip style="--k: engine-fade; --s: 50; --e: 57" x="296" y="416" width="320" height="112"/>
-            <rect class="plate" data-clip style="--k: engine-fade; --s: 75; --e: 82" x="24" y="296" width="216" height="240"/>
-
-            <g class="outline">
-              <rect x="44" y="72" width="136" height="16"/>
-              <rect x="44" y="104" width="104" height="8"/>
-              <rect x="44" y="128" width="152" height="24"/>
-              <rect x="44" y="168" width="72" height="16"/>
-            </g>
-
-            <rect class="silver" x="44" y="316" width="80" height="12"/>
-            <rect x="44" y="352" width="180" height="160" fill="url(#engine-cells)"/>
-
-            <g class="line">
-              <path data-clip style="--k: engine-draw; --s: 2; --e: 20" pathLength="1" d="M44 212 C60 188 76 236 92 212 S124 188 140 212 S172 236 188 212 S204 140 232 140"/>
-              <path data-clip style="--k: engine-draw; --s: 25; --e: 42" pathLength="1" d="M232 140 H296 V40 H616 V352 H296 V140"/>
-              <path data-clip style="--k: engine-draw; --s: 50; --e: 64" pathLength="1" d="M456 352 V416 H616 V528 H296 V416 H456"/>
-              <path data-clip style="--k: engine-draw; --s: 75; --e: 89" pathLength="1" d="M296 488 H240 V536 H24 V296 H240 V488"/>
-            </g>
-
-            <rect class="part stone" data-clip style="--k: engine-part-a; --s: 27; --e: 37" x="320" y="72" width="216" height="28"/>
-            <rect class="part silver" data-clip style="--k: engine-part-b; --s: 29; --e: 39" x="320" y="116" width="272" height="12"/>
-            <g class="part" data-clip style="--k: engine-part-c; --s: 32; --e: 43">
-              <rect class="field" x="320" y="156" width="272" height="88"/>
-              <path class="field-rule" d="M320 200 H592"/>
-            </g>
-            <rect class="part stone" data-clip style="--k: engine-part-d; --s: 36; --e: 46" x="320" y="272" width="120" height="40"/>
-
-            <g data-clip style="--k: engine-row; --s: 55; --e: 66">
-              <path class="glyph" d="M316 436 H348 V460 H316 Z M316 436 L332 450 L348 436"/>
-              <rect class="stone" x="364" y="436" width="160" height="8"/>
-              <rect class="silver" x="364" y="452" width="112" height="8"/>
-            </g>
-            <g data-clip style="--k: engine-row; --s: 60; --e: 70">
-              <path class="glyph" d="M316 484 H348 V504 H328 L320 512 V504 H316 Z"/>
-              <rect class="stone" x="364" y="484" width="128" height="8"/>
-              <rect class="silver" x="364" y="500" width="160" height="8"/>
-            </g>
-
-            <rect class="lumen" data-clip style="--k: engine-book; --s: 84; --e: 95" x="152" y="392" width="32" height="36"/>
-            <path class="check" data-clip style="--k: engine-draw; --s: 95; --e: 98" pathLength="1" d="M160 410 L166 416 L176 404"/>
-
-            <g class="engine__labels">
-              <text x="24" y="28">Request</text>
-              <text x="296" y="28">Page</text>
-              <text x="296" y="404">Follow-up</text>
-              <text x="24" y="284">Calendar</text>
-            </g>
-            <text class="silver engine__account-label" x="616" y="28" text-anchor="end">Your GoHighLevel account</text>
-          </svg>
+    <section class="opening" data-ground="ink" aria-labelledby="title">
+      <div class="opening__stage">
+        <div class="berth"></div>
+        <div class="opening__copy">
+          <h1 class="display display--xl" id="title">A calmer front desk for your <em>clinic.</em></h1>
+          <p class="lede">We help with calls, give the owner a clear view, and take care of your website and digital work.</p>
+          <div class="actions"><a class="button" href="https://calendar.app.google/orfJh9ZgSDmi8wMP6">Book a call</a></div>
         </div>
+      </div>
+    </section>
 
-        <ol class="engine__beats" role="list">
-          <li class="engine__beat">
-            <div class="engine__copy" data-engine-copy>
-              <p class="engine__hour">Request</p>
-              <h3>You send a request</h3>
-              <p>Tell us what you need in GoHighLevel.</p>
-              <p class="engine__note">Built in your own GoHighLevel account.</p>
-            </div>
+    <section class="section" data-ground="ink" aria-labelledby="help-title">
+      <div class="col">
+        <h2 class="display display--l section__title" id="help-title" data-reveal="up">Three ways we <em>help.</em></h2>
+        <ol class="ledger">
+          <li>
+            <span class="num">01</span>
+            <h3 class="display display--m">Front desk call coverage</h3>
+            <p>Your team gets busy. Calls still need an answer. We set up call coverage that takes a name, a number, and a good time to call back. Health questions stay with your staff.</p>
           </li>
-          <li class="engine__beat">
-            <div class="engine__copy" data-engine-copy>
-              <p class="engine__hour">Page</p>
-              <h3>We build the page</h3>
-              <p>A landing page or opt-in page, with its form in place.</p>
-              <p class="engine__note">Named so it stays apart from older work.</p>
-            </div>
+          <li>
+            <span class="num">02</span>
+            <h3 class="display display--m">A clear view for the owner</h3>
+            <p>See who called, who needs a call back, and what is still open. It is all on one screen.</p>
           </li>
-          <li class="engine__beat">
-            <div class="engine__copy" data-engine-copy>
-              <p class="engine__hour">Follow-up</p>
-              <h3>We connect the follow-up</h3>
-              <p>An email or SMS follow-up built with test data, without viewing or using Protected Health Information (PHI).</p>
-            </div>
-          </li>
-          <li class="engine__beat">
-            <div class="engine__copy" data-engine-copy>
-              <p class="engine__hour">Calendar</p>
-              <h3>Your booking calendar is ready</h3>
-              <p>Visitors can choose a consult time on your clinic's calendar.</p>
-              <p class="engine__note">Checked on a real phone before launch.</p>
-            </div>
+          <li>
+            <span class="num">03</span>
+            <h3 class="display display--m">Websites and remote digital work</h3>
+            <p>We build your pages, forms, and follow-ups. We also do graphics and video editing. All of it is done from a laptop.</p>
           </li>
         </ol>
       </div>
     </section>
 
-    <section class="scope ground-stone" id="scope" aria-labelledby="scope-title">
-      <div class="wrap scope__grid">
-        <div class="scope__limits">
-          <h2 id="scope-title">What a month covers</h2>
-          <p class="statement">You have 1 active request at a time. Each month includes up to 4 standard deliverables. A standard deliverable is one of these:</p>
-          <div class="slots" aria-hidden="true">
-            <span class="is-filled"></span>
-            <span></span>
-            <span></span>
-            <span></span>
-          </div>
-        </div>
-        <ul class="deliverables">
-          <li>A landing page or opt-in page</li>
-          <li>An email or SMS follow-up</li>
-          <li>A booking calendar</li>
-          <li>A quiz or form update</li>
-          <li>A workflow fix</li>
-          <li>Plain-English how-to slides or a walkthrough, so your team knows how everything works</li>
-        </ul>
+    <section class="section" data-ground="ink" aria-labelledby="request-title">
+      <div class="col">
+        <h2 class="display display--l section__title" id="request-title" data-reveal="up">From ask to <em>done.</em></h2>
+        <p class="lede">Need a page or a fix in GoHighLevel? We finish a standard request within 2 to 3 business days.</p>
+        <ol class="ledger ledger--labels">
+          <li>
+            <p class="num engine__hour">Request</p>
+            <h3 class="display display--m">You ask</h3>
+            <p>Tell us what you need. We work inside your own GoHighLevel account, so your account stays yours with nothing to migrate.</p>
+          </li>
+          <li>
+            <p class="num engine__hour">Page</p>
+            <h3 class="display display--m">We build the page</h3>
+            <p>You get a landing page or a sign-up page, with its form in place.</p>
+          </li>
+          <li>
+            <p class="num engine__hour">Follow-up</p>
+            <h3 class="display display--m">We connect the follow-up</h3>
+            <p>An email or SMS follow-up built with test data, without viewing or using Protected Health Information (PHI).</p>
+          </li>
+          <li>
+            <p class="num engine__hour">Calendar</p>
+            <h3 class="display display--m">People pick a time</h3>
+            <p>Visitors choose a time on your clinic calendar. We test it on a real phone before launch.</p>
+          </li>
+        </ol>
       </div>
     </section>
 
-    <section class="turnaround ground-ink" id="turnaround" aria-labelledby="turnaround-title">
-      <div class="wrap">
-        <div class="turnaround__plate">
-          <h2 id="turnaround-title">Turnaround</h2>
-          <p class="statement">We finish a standard GoHighLevel request within <span class="num">2 to 3 business days</span>.</p>
-          <svg class="span-strip" viewBox="0 0 280 24" aria-hidden="true" focusable="false">
-            <path class="outline" d="M0 12 H280"/>
-            <rect class="lumen" x="187" y="4" width="93" height="16"/>
-          </svg>
-        </div>
+    <section class="section" data-ground="ink" aria-labelledby="privacy-title">
+      <div class="col">
+        <h2 class="display display--l section__title" id="privacy-title" data-reveal="up">Our build work stays out of patient <em>records.</em></h2>
+        <p class="lede">Two separate areas. Our build work stays in pages and automations and does not go into patient records.</p>
+        <ol class="ledger">
+          <li>
+            <span class="num">01</span>
+            <h3 class="display display--m">We sign first</h3>
+            <p>We build GoHighLevel pages and workflows under a signed Business Associate Agreement (BAA). Your clinic and Ancilla Dynamics sign it before any work starts.</p>
+          </li>
+          <li>
+            <span class="num">02</span>
+            <h3 class="display display--m">We do not touch PHI</h3>
+            <p>We work on your pages, forms, calendars, and workflows without viewing or handling Protected Health Information.</p>
+          </li>
+          <li>
+            <span class="num">03</span>
+            <h3 class="display display--m">Your login is yours</h3>
+            <p>Each clinic has its own GoHighLevel login. We do not share logins between clinics.</p>
+          </li>
+          <li>
+            <span class="num">04</span>
+            <h3 class="display display--m">Your words are yours</h3>
+            <p>Your clinic decides every health claim on its pages and messages.</p>
+          </li>
+        </ol>
       </div>
     </section>
 
-    <section class="account ground-stone" id="in-your-account" aria-labelledby="account-title">
-      <div class="wrap">
-        <div class="account__intro">
-          <h2 id="account-title">How we work in your account</h2>
-          <p class="lead">These drawings are illustrations. The names in them are made up.</p>
-        </div>
-
-        <div class="account__own">
-          <div>
-            <h3>Built in your own GoHighLevel account</h3>
-            <p>We work inside your own GoHighLevel account, so your account stays yours with nothing to migrate.</p>
-          </div>
-          <svg class="sketch" viewBox="0 0 280 184" role="img" aria-labelledby="own-title own-desc">
-            <title id="own-title">A new build inside your existing account</title>
-            <desc id="own-desc">One outline represents your GoHighLevel account. The items already there stay in place, and the new build sits beside them inside the same outline.</desc>
-            <rect class="outline" x="1" y="1" width="278" height="182"/>
-            <text x="16" y="28">Your GoHighLevel account</text>
-            <rect class="outline" x="16" y="44" width="112" height="52"/>
-            <text x="26" y="75">Already there</text>
-            <rect class="outline" x="16" y="112" width="112" height="52"/>
-            <rect class="silver" x="28" y="134" width="72" height="8"/>
-            <rect class="plate" x="152" y="44" width="112" height="120"/>
-            <path class="line" d="M152 44 H264 V164 H152 Z"/>
-            <text class="on-plate" x="164" y="75">New build</text>
-          </svg>
-        </div>
-
-        <div class="account__checks">
-          <div>
-            <h3>Checked on a real phone before launch</h3>
-            <p>We run checks on the pages and messages, then test sign-up and booking on a real phone.</p>
-          </div>
-          <ul class="checks" role="list">
-            <li><span class="checks__name">Forms and widgets</span> <span class="checks__status">Opens correctly</span></li>
-            <li><span class="checks__name">Leftover template text</span> <span class="checks__status">None found</span></li>
-            <li><span class="checks__name">Unsubscribe link</span> <span class="checks__status">In each marketing email</span></li>
-            <li><span class="checks__name">Moved or cancelled appointments</span> <span class="checks__status">Old reminders stopped</span></li>
-          </ul>
-        </div>
-
-        <div class="account__pair">
-          <div>
-            <h3>New campaigns get their own names</h3>
-            <p>Each new campaign gets its own prefix, and we check older workflows for overlap before launch.</p>
-            <dl class="names">
-              <div>
-                <dt>Already in the account</dt>
-                <dd>Consult follow-up</dd>
-                <dd>Consult follow-up copy</dd>
-              </div>
-              <div class="names__new">
-                <dt>New campaign</dt>
-                <dd>SAMPLE-Jan2027-Page</dd>
-                <dd>SAMPLE-Jan2027-Follow-up</dd>
-              </div>
-            </dl>
-          </div>
-          <div>
-            <h3>An Owner Playbook in plain English</h3>
-            <p>Step-by-step slides that use the exact button names on your screen.</p>
-            <svg class="sketch" viewBox="0 0 280 196" role="img" aria-labelledby="book-title book-desc">
-              <title id="book-title">Example Owner Playbook slide</title>
-              <desc id="book-desc">Step 2 of 3. A simple screen outline shows a menu on the left and an outlined button labeled Publish.</desc>
-              <rect class="outline" x="1" y="1" width="278" height="194"/>
-              <text x="16" y="28">Step 2 of 3</text>
-              <rect class="outline" x="16" y="44" width="80" height="136"/>
-              <rect class="silver" x="28" y="60" width="48" height="8"/>
-              <rect class="silver" x="28" y="84" width="48" height="8"/>
-              <rect class="silver" x="28" y="108" width="48" height="8"/>
-              <rect class="stone" x="112" y="60" width="120" height="8"/>
-              <rect class="silver" x="112" y="80" width="152" height="8"/>
-              <rect class="silver" x="112" y="96" width="104" height="8"/>
-              <rect class="stone" x="112" y="132" width="96" height="40"/>
-              <text class="on-stone" x="160" y="157" text-anchor="middle">Publish</text>
-              <rect class="line" x="105" y="125" width="110" height="54"/>
-            </svg>
-          </div>
+    <section class="closing section" data-ground="ink" aria-labelledby="closing-title">
+      <div class="col">
+        <h2 class="display display--xl" id="closing-title" data-reveal="up">Let us take a load off your <em>desk.</em></h2>
+        <p class="lede">Tell us what your clinic needs. We will tell you what we can build and what we cannot.</p>
+        <a class="button" href="https://calendar.app.google/orfJh9ZgSDmi8wMP6">Book a call</a>
+        <div class="contacts mono">
+          <a class="contact-line" href="mailto:contact@ancilladynamics.com">contact@ancilladynamics.com</a>
+          <a class="contact-line" href="tel:+18559129499">(855) 912-9499</a>
         </div>
       </div>
-    </section>
-
-    <section class="privacy privacy-block ground-gunmetal" id="privacy-and-account" aria-labelledby="privacy-title">
-      <div class="wrap privacy__grid">
-        <h2 id="privacy-title">Privacy and your account</h2>
-        <svg class="sketch" viewBox="0 0 280 184" role="img" aria-labelledby="phi-title phi-desc">
-          <title id="phi-title">Our build work stays out of patient records</title>
-          <desc id="phi-desc">Two separate areas. Our build work stays in pages and automations and does not go into patient records.</desc>
-          <rect class="plate" x="1" y="1" width="278" height="104"/>
-          <rect class="outline" x="1" y="1" width="278" height="104"/>
-          <text x="16" y="28">Pages and automations</text>
-          <path class="line" d="M16 72 H88 V52 H152 V84 H216 V60 H264"/>
-          <rect class="outline" x="1" y="129" width="278" height="54"/>
-          <text x="16" y="161">Patient records</text>
-        </svg>
-        <ul class="privacy-list">
-          <li class="privacy-row">Before any work begins, your clinic and Ancilla Dynamics sign a Business Associate Agreement (BAA).</li>
-          <li class="privacy-row">Each clinic gets its own GoHighLevel login. We do not share logins between clinics.</li>
-          <li class="privacy-row">We work on your funnels, forms, calendars, and workflows without accessing or handling Protected Health Information (PHI).</li>
-          <li class="privacy-row">Your clinic owns every medical and health claim on its pages and messages.</li>
-        </ul>
-      </div>
-    </section>
-
-    <section class="book ground-ink" id="book" aria-labelledby="book-heading">
-      <div class="wrap">
-        <div class="book__plate">
-          <h2 id="book-heading">Book a call</h2>
-          <p>Tell us what you need in GoHighLevel, and we will go over how the monthly plan works.</p>
-          <a class="btn btn--primary" href="https://calendar.app.google/orfJh9ZgSDmi8wMP6">Book a call</a>
-        </div>
-      </div>
-    </section>
-
-    <section class="clinics-contact wrap ground-ink" id="contact" aria-labelledby="contact-title">
-      <h2 id="contact-title">Contact</h2>
-      <p><a href="mailto:contact@ancilladynamics.com">contact@ancilladynamics.com</a></p>
     </section>
   </main>
+
   <footer class="site-footer">
-    <div class="wrap site-footer__inner">
-      <p>&copy; 2026 Ancilla Dynamics LLC. All rights reserved.</p>
-      <nav aria-label="Legal">
-        <a href="/privacy/">Privacy</a>
-        <a href="/terms/">SMS terms</a>
-      </nav>
+    <div class="col">
+      <div class="footer__grid">
+        <div>
+          <p class="footer__name">Ancilla Dynamics LLC</p>
+          <p>Humble, Texas. We work across the Houston area and remotely.</p>
+        </div>
+        <div>
+          <h2 class="mono">Contact</h2>
+          <ul>
+            <li><a href="https://calendar.app.google/orfJh9ZgSDmi8wMP6">Book a call</a></li>
+            <li><a href="mailto:contact@ancilladynamics.com">Email us</a></li>
+            <li class="mono"><a class="wide-only" href="tel:+18559129499">(855) 912-9499</a></li>
+          </ul>
+        </div>
+        <div>
+          <h2 class="mono">Pages</h2>
+          <ul>
+            <li><a href="/">Home</a></li>
+            <li><a href="/clinics/">Clinics</a></li>
+            <li><a href="/trades/">Trades</a></li>
+          </ul>
+        </div>
+        <div>
+          <h2 class="mono">Legal</h2>
+          <ul>
+            <li><a href="/privacy/">Privacy</a></li>
+            <li><a href="/terms/">SMS terms</a></li>
+          </ul>
+        </div>
+      </div>
+      <div class="footer__end">
+        <p>&copy; 2026 Ancilla Dynamics LLC. Front Desk Alerts SMS disclosures live on <a href="/trades/#text-program-heading">the trades page</a>.</p>
+        <button class="motion-toggle" type="button" aria-pressed="false">Pause motion</button>
+      </div>
     </div>
   </footer>
-  <nav class="bar" aria-label="Phone">
-    <a href="/clinics/" aria-current="page">Clinics</a>
-    <a href="/trades/">Trades</a>
-    <a class="bar__book" href="https://calendar.app.google/orfJh9ZgSDmi8wMP6">Book a call</a>
-  </nav>
 </body>
 </html>
