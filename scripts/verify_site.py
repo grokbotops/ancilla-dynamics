@@ -29,13 +29,17 @@ SITE_PAGES = (
     "index.html",
     "clinics/index.html",
     "trades/index.html",
+    "real-estate/index.html",
+    "custom/index.html",
     "privacy/index.html",
     "terms/index.html",
 )
-REDESIGN_PAGES = ("index.html", "clinics/index.html", "trades/index.html")
+REDESIGN_PAGES = ("index.html", "clinics/index.html", "trades/index.html", "real-estate/index.html", "custom/index.html")
 REQUIRED_REDESIGN_FILES = (
     "clinics/index.html",
     "trades/index.html",
+    "real-estate/index.html",
+    "custom/index.html",
     "assets/styles.css",
     "assets/motion.js",
     "assets/fonts/archivo-latin-var.woff2",
@@ -85,6 +89,7 @@ PLACEHOLDER_PATTERNS = (
 )
 
 DASH_CHARS = ("\u2014", "\u2013")
+FOOTER_MEANING = 'Ancilla (an-SIL-uh) — Latin for "helper." Steady systems that run quietly in the background so your business keeps moving.'
 DASH_ENTITIES = ("&mdash;", "&ndash;", "&#8212;", "&#8211;", "&#x2014;", "&#x2013;")
 
 EXTERNAL_SCHEMES = {"http", "https"}
@@ -442,8 +447,10 @@ def check_copy(root: Path, pages: list[PageDoc], _opts: Options) -> list[Finding
         raw_lower = page.raw.lower()
         visible = page.parser.visible_text()
         visible_lower = visible.lower()
+        # The locked footer line uses one em dash: Ancilla (an-SIL-uh) — Latin for "helper."
+        dash_raw = page.raw.replace(FOOTER_MEANING, "")
         for dash in DASH_CHARS:
-            if dash in page.raw:
+            if dash in dash_raw:
                 findings.append(Finding("copy", page.rel, f"banned dash character {dash!r}"))
         for entity in DASH_ENTITIES:
             if entity.lower() in raw_lower:
@@ -497,7 +504,8 @@ def check_redesign(root: Path, pages: list[PageDoc], opts: Options) -> list[Find
         required_home = (
             'href="/trades/#text-program-heading"',
             "Front Desk Alerts SMS disclosures live on",
-            "We also build lead capture pages, follow-up workflows, and booking automations for real estate agents inside their own GoHighLevel account.",
+            'href="/real-estate/">Real Estate</a>',
+            'href="/custom/">Custom</a>',
         )
         for needle in required_home:
             if needle not in index.raw:
@@ -508,7 +516,7 @@ def check_redesign(root: Path, pages: list[PageDoc], opts: Options) -> list[Find
         required_clinics = (
             BOOKING_URL,
             "2 to 3 business days",
-            "An email or SMS follow-up built with test data, without viewing or using Protected Health Information (PHI).",
+            "Email and SMS reminders built with test data (zero patient records touched) and tested on a real phone before launch.",
             "We work inside your own GoHighLevel account, so your account stays yours with nothing to migrate.",
             "Our build work stays out of patient records",
             "Two separate areas. Our build work stays in pages and automations and does not go into patient records.",
@@ -523,8 +531,10 @@ def check_redesign(root: Path, pages: list[PageDoc], opts: Options) -> list[Find
         banned_clinics = (
             "48 to 72",
             "waiting weeks",
+            "slow VA",
+            "Front desk call coverage",
+            "Owner Dashboard",
             "You own your data",
-            "real estate",
             "An email or SMS follow-up, set up without accessing or handling Protected Health Information (PHI).",
         )
         visible = clinics.parser.visible_text()
@@ -540,6 +550,24 @@ def check_redesign(root: Path, pages: list[PageDoc], opts: Options) -> list[Find
             findings.append(Finding("redesign", "trades/index.html", "missing Front Desk Alerts phone disclosure"))
         if BOOKING_URL not in trades.raw:
             findings.append(Finding("redesign", "trades/index.html", f"missing booking link {BOOKING_URL}"))
+    for rel in REDESIGN_PAGES:
+        page = by_rel.get(rel)
+        if page is None:
+            continue
+        for needle in ('href="/real-estate/"', 'href="/custom/"', "Book a 15-Min Walkthrough"):
+            if needle not in page.raw:
+                findings.append(Finding("redesign", rel, f"missing five-page nav link: {needle}"))
+        if "from a laptop" in page.parser.visible_text().lower():
+            findings.append(Finding("redesign", rel, "banned string: from a laptop"))
+    real_estate = by_rel.get("real-estate/index.html")
+    if real_estate is not None:
+        visible = " ".join(real_estate.parser.visible_text().split())
+        for needle in ("Clear boundaries", "Never brokerage advice", "Fair Housing safe", "No promised closings or commissions", BOOKING_URL):
+            if needle not in visible and needle not in real_estate.raw:
+                findings.append(Finding("redesign", "real-estate/index.html", f"missing real estate string: {needle}"))
+    trades_page = by_rel.get("trades/index.html")
+    if trades_page is not None and "Front Desk Alerts text program" not in trades_page.raw:
+        findings.append(Finding("redesign", "trades/index.html", "missing Front Desk Alerts text program disclosure"))
     served = " ".join(page.raw for page in pages)
     for banned in ("Serenadi", "Serena", "48 to 72 business hours"):
         if banned.lower() in served.lower():
