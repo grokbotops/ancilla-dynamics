@@ -23,11 +23,11 @@ SCRIPT_ROOT = pathlib.Path(__file__).resolve().parents[1]
 ROOT = SCRIPT_ROOT
 EMBLEM = ROOT / "assets/emblem"
 BOOKING = "https://calendar.app.google/orfJh9ZgSDmi8wMP6"
-ROUTES = {"home": "/", "clinics": "/clinics/", "trades": "/trades/"}
+ROUTES = {"home": "/", "clinics": "/clinics/", "trades": "/trades/", "real-estate": "/real-estate/", "custom": "/custom/"}
 SIZES = {"desktop": (1440, 900), "phone": (390, 844)}
 INK = (11, 15, 20)
 ALLOWED = {"0b0f14", "1b2229", "e8e2d6", "7eb8c9", "9b9892", "4d4e4e", "435e69", "4e5254", "bcb8af"}
-NAMES = ["Ancilla Owner Dashboard", "HVAC Front Desk", "Remote Digital & AI Operations"]
+NAMES = ["Clinics", "Trades", "Real Estate", "Custom"]
 REEL = "ancilla-emblem-living-reel-15s"
 ASSETS = {
     "ancilla-emblem-ink.png": "163169fd2df2bb38aecc953c4a2354e74855bb27e92263f28ba3bb47936385a2",
@@ -121,7 +121,7 @@ def static_checks(use_3d):
         check(9, sha(data) == digest, f"{name} matches the hash table")
         check(9, main.returncode == 0 and main.stdout == data, f"{name} is identical to origin/main")
     css = (ROOT / "assets/styles.css").read_text(encoding="utf-8")
-    for path in ("index.html", "clinics/index.html", "trades/index.html"):
+    for path in ("index.html", "clinics/index.html", "trades/index.html", "real-estate/index.html", "custom/index.html"):
         html = (ROOT / path).read_text(encoding="utf-8")
         css += " ".join(re.findall(r"<style[^>]*>(.*?)</style>", html, re.S)) + " ".join(re.findall(r'style="([^"]*)"', html))
         check(6, f'href="{BOOKING}"' in html, f"{path} has the exact booking link")
@@ -130,7 +130,7 @@ def static_checks(use_3d):
     found |= {"".join(f"{int(n):02x}" for n in t) for t in re.findall(r"rgba?\(\s*(\d+)[ ,]+(\d+)[ ,]+(\d+)", css)}
     check(8, not found - ALLOWED, f"off-palette values in CSS: {sorted(found - ALLOWED)}")
     check(8, not re.search(r"\b(?:hsl|hwb|lab|lch|oklab|oklch)a?\(", css), "CSS uses only hex and rgb colours")
-    for path in ("index.html", "clinics/index.html", "trades/index.html", "assets/motion.js", "assets/styles.css"):
+    for path in ("index.html", "clinics/index.html", "trades/index.html", "real-estate/index.html", "custom/index.html", "assets/motion.js", "assets/styles.css"):
         hit = re.search(r"emblem-webgl-canvas|GLTFLoader|DRACOLoader|\bTHREE\b|\.glb\b", (ROOT / path).read_text(encoding="utf-8"))
         check(7, not hit, f"{path} has no live 3D code: {hit.group(0) if hit else 'none'}")
     if not use_3d:
@@ -259,8 +259,10 @@ def route_checks(browser, origin, out, use_3d):
             scroll_to(page, 0)
             page.screenshot(path=str(out / f"{label}-full.png"), full_page=True)
             text = page.evaluate(TEXT_JS)
+            # The locked footer line uses one em dash: Ancilla (an-SIL-uh) — Latin for "helper."
+            lint_text = text.replace('Ancilla (an-SIL-uh) — Latin for "helper." Steady systems that run quietly in the background so your business keeps moving.', '')
             for name, pattern in LINT.items():
-                hit = re.search(pattern, text, re.I)
+                hit = re.search(pattern, lint_text if name == "dash" else text, re.I)
                 check(8, not hit, f"{label} {name}: {hit.group(0) if hit else 'none'}")
             mixed = [t.strip()[:80] for t in page.evaluate(BLOCKS_JS) if "Owner Dashboard" in t and "HVAC" in t]
             check(8, not mixed, f"{label} HVAC beside Owner Dashboard: {mixed}")
@@ -269,7 +271,7 @@ def route_checks(browser, origin, out, use_3d):
             if route == "home":
                 for name in NAMES:
                     check(8, name in text, f"{label} names {name}")
-                check(8, page.locator('[data-offering="owner-dashboard"]').count() == 1, f"{label} dashboard row is marked")
+                check(8, page.locator(".showcase .panel").count() == 4, f"{label} showcase has four door panels")
                 film_canvas_checks(page, label)
             if use_3d:
                 film_avatar_checks(page, label)

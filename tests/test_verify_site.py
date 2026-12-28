@@ -124,8 +124,11 @@ def test_clinics_and_trades_pages_exist() -> None:
     assert 'href="/trades/#text-program-heading"' in home
     assert "2 to 3 business days" in clinics
     assert "48 to 72" not in clinics
-    assert "real estate agents" in home
-    assert "real estate" not in clinics.lower()
+    assert 'href="/real-estate/">Real Estate</a>' in home
+    assert (ROOT / "real-estate" / "index.html").is_file()
+    assert (ROOT / "custom" / "index.html").is_file()
+    assert "Front desk call coverage" not in clinics
+    assert "Owner Dashboard" not in clinics
 
 
 def test_broken_html_fails(tmp_path: Path) -> None:
@@ -330,6 +333,8 @@ def _copy_live_site(dest: Path) -> Path:
         ".nojekyll",
         "clinics/index.html",
         "trades/index.html",
+        "real-estate/index.html",
+        "custom/index.html",
         "privacy/index.html",
         "terms/index.html",
         "assets/styles.css",
