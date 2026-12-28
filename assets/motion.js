@@ -764,7 +764,7 @@ function buildSprites() {
 }
 
 function buildNebulaBackdrop(w, h) {
-  const dim = Math.min(1280, Math.max(640, Math.round(Math.max(w, h) * 0.92)));
+  const dim = page.wide ? Math.min(960, Math.max(512, Math.round(Math.max(w, h) * 0.72))) : 420;
   const c = document.createElement("canvas");
   c.width = dim;
   c.height = dim;
@@ -812,7 +812,7 @@ function buildFieldStars() {
 }
 
 function buildGalaxyParticles() {
-  const count = saveData ? 240 : (matchMedia("(min-width: 900px)").matches ? 1320 : 600);
+  const count = page.wide ? 960 : 420;
   const particles = [];
 
   for (let i = 0; i < count; i++) {
@@ -896,18 +896,38 @@ function buildGalaxyParticles() {
   return particles;
 }
 
+function buildStarBackdrop(w, h, ratio) {
+  const c = document.createElement("canvas");
+  c.width = w;
+  c.height = h;
+  const g = c.getContext("2d");
+  if (!galaxy.fieldStars || !galaxy.sprites) return c;
+  const sprites = galaxy.sprites;
+  g.globalCompositeOperation = "lighter";
+  for (let i = 0; i < galaxy.fieldStars.length; i++) {
+    const s = galaxy.fieldStars[i];
+    const px = s.u * w;
+    const py = s.v * h;
+    const ds = s.size * ratio * 3.0;
+    g.globalAlpha = clamp(s.alpha * 0.88, 0.16, 0.96);
+    g.drawImage(sprites["core" + s.tone], px - ds * 0.5, py - ds * 0.5, ds, ds);
+  }
+  return c;
+}
+
 function resizeGalaxy() {
   if (!galaxyCanvas) return;
-  const ratio = safeRatio();
+  const ratio = page.wide ? safeRatio() : 1;
   const w = Math.max(1, Math.round(innerWidth * ratio));
   const h = Math.max(1, Math.round(innerHeight * ratio));
-  if (galaxyCanvas.width === w && galaxyCanvas.height === h) return;
+  if (galaxyCanvas.width === w && galaxyCanvas.height === h && galaxy.starCanvas) return;
   galaxyCanvas.width = w;
   galaxyCanvas.height = h;
   galaxy.w = w;
   galaxy.h = h;
   galaxy.ratio = ratio;
   galaxy.nebula = buildNebulaBackdrop(w, h);
+  galaxy.starCanvas = buildStarBackdrop(w, h, ratio);
 }
 
 function drawGalaxy(scroll, dt) {
@@ -929,6 +949,7 @@ function drawGalaxy(scroll, dt) {
   const abyssWeight = clamp((morphPos - 2.15) / 0.85);
 
   if (playing) galaxy.angle += dt * 0.085;
+  if (!page.wide && galaxy.frameSkip++ % 2 === 1 && galaxy.starCanvas) return;
 
   // 1. Pitch-black deep-space void base
   ctx.setTransform(1, 0, 0, 1, 0, 0);
@@ -951,16 +972,11 @@ function drawGalaxy(scroll, dt) {
 
   const sprites = galaxy.sprites;
 
-  // 3. Edge-to-edge crisp deep-field background stars
-  ctx.globalCompositeOperation = "screen";
-  for (let i = 0; i < galaxy.fieldStars.length; i++) {
-    const s = galaxy.fieldStars[i];
-    const px = s.u * w;
-    const py = s.v * h;
-    const twinkle = playing ? (0.72 + 0.28 * Math.sin(life.clock * s.twinkleSpeed + s.twinklePhase)) : 0.9;
-    const ds = s.size * ratio * 2.9;
-    ctx.globalAlpha = clamp(s.alpha * twinkle, 0.14, 0.96);
-    ctx.drawImage(sprites["core" + s.tone], px - ds * 0.5, py - ds * 0.5, ds, ds);
+  // 3. Edge-to-edge crisp deep-field background stars (pre-baked offscreen: 1 blit instead of 560!)
+  ctx.globalCompositeOperation = "lighter";
+  if (galaxy.starCanvas) {
+    ctx.globalAlpha = 1;
+    ctx.drawImage(galaxy.starCanvas, 0, 0);
   }
 
   // 4. Dense full-bleed 3D morphing galaxy & volumetric dust filaments
