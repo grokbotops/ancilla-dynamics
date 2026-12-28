@@ -53,24 +53,22 @@ main:focus { outline: none; }
 :focus-visible { outline: 2px solid currentColor; outline-offset: 4px; }
 ::selection { color: var(--ink); background: var(--lumen); }
 
-/* ---------- Layers: section grounds (0), live emblem (1), words (2), header (10) ---------- */
+/* ---------- Layers: section grounds (0), living film (1), words (2), header (10) ---------- */
 
-#emblem-webgl-canvas {
+#hero-film-canvas {
   position: fixed;
   z-index: 1;
-  top: 0;
-  left: 0;
+  inset: 0;
   display: block;
   width: 100%;
   height: 100vh;
   height: 100lvh;
-  pointer-events: none;
-  opacity: 0; /* motion.js sets it on every frame: full in open space, lower behind words */
+  pointer-events: none; /* motion.js sets the opacity: full in open space, a little lower behind words */
 }
 
 /* The shadow is the ground color. It clears a soft edge around each letter where the emblem passes behind. */
-[data-ground="ink"] { color: var(--stone); background-color: var(--ink); text-shadow: 0 0 6px rgba(11, 15, 20, .8), 0 0 20px rgba(11, 15, 20, .8); }
-[data-ground="stone"] { color: var(--ink); background-color: var(--stone); text-shadow: 0 0 6px rgba(232, 226, 214, .8), 0 0 20px rgba(232, 226, 214, .8); }
+[data-ground="ink"] { color: var(--stone); background-color: var(--ink); text-shadow: 0 0 3px rgba(11, 15, 20, .9), 0 0 8px rgba(11, 15, 20, .9), 0 0 20px rgba(11, 15, 20, .8); }
+[data-ground="stone"] { color: var(--ink); background-color: var(--stone); text-shadow: 0 0 2px #E8E2D6, 0 0 4px #E8E2D6, 0 0 7px #E8E2D6, 0 0 10px #E8E2D6, 0 0 20px rgba(232, 226, 214, .8); }
 [data-ground="gunmetal"] { color: var(--stone); background-color: var(--gunmetal); }
 
 /* Every block of words lives in .col, a centered column in front of the centered emblem. */
@@ -216,7 +214,6 @@ main:focus { outline: none; }
 
 .hero--film { height: 240vh; height: 240svh; }
 .hero--film .opening__stage { position: sticky; top: 0; height: 100vh; height: 100svh; overflow: hidden; }
-#hero-film-canvas { position: absolute; inset: 0; display: block; width: 100%; height: 100%; }
 
 /* ---------- Kinetic headline ---------- */
 

@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """scripts/verify_motion.py: V2 redesign gate. Exits non-zero on any failure."""
 import argparse
+import base64
 import functools
 import hashlib
 import http.server
@@ -129,6 +130,9 @@ def static_checks(use_3d):
     found |= {"".join(f"{int(n):02x}" for n in t) for t in re.findall(r"rgba?\(\s*(\d+)[ ,]+(\d+)[ ,]+(\d+)", css)}
     check(8, not found - ALLOWED, f"off-palette values in CSS: {sorted(found - ALLOWED)}")
     check(8, not re.search(r"\b(?:hsl|hwb|lab|lch|oklab|oklch)a?\(", css), "CSS uses only hex and rgb colours")
+    for path in ("index.html", "clinics/index.html", "trades/index.html", "assets/motion.js", "assets/styles.css"):
+        hit = re.search(r"emblem-webgl-canvas|GLTFLoader|DRACOLoader|\bTHREE\b|\.glb\b", (ROOT / path).read_text(encoding="utf-8"))
+        check(7, not hit, f"{path} has no live 3D code: {hit.group(0) if hit else 'none'}")
     if not use_3d:
         return
     glb = EMBLEM / "ancilla-emblem-h35.glb"
@@ -175,7 +179,7 @@ def film_canvas_checks(page, label):
     hero_h = page.evaluate("""() => {
       const c = document.querySelector('#hero-film-canvas');
       if (!c) return 0;
-      const sec = c.closest('section') || c.parentElement;
+      const sec = document.querySelector('.hero--film');
       return sec ? sec.offsetHeight : window.innerHeight * 1.5;
     }""")
     for frac in (0.0, 0.35, 0.7):
@@ -184,7 +188,7 @@ def film_canvas_checks(page, label):
         h = page.evaluate("""() => {
           const c = document.querySelector('#hero-film-canvas');
           if (!c || c.width === 0 || c.height === 0) return '';
-          return c.toDataURL('image/png').slice(0, 4000);
+          return c.toDataURL('image/png');
         }""")
         if h:
             hashes.append(hashlib.md5(h.encode()).hexdigest()[:10])
@@ -192,34 +196,35 @@ def film_canvas_checks(page, label):
     scroll_to(page, 0)
 
 
-def webgl_emblem_checks(page, label):
-    c_loc = page.locator("#emblem-webgl-canvas").first
-    if c_loc.count() == 0:
-        check(7, False, f"{label} #emblem-webgl-canvas missing")
+def canvas_shot(page):
+    data = page.evaluate("() => document.querySelector('#hero-film-canvas').toDataURL('image/png')")
+    return Image.open(io.BytesIO(base64.b64decode(data.split(",", 1)[1]))).convert("RGBA")
+
+
+def film_avatar_checks(page, label):
+    counts = page.evaluate("() => ['#hero-film-canvas', '#emblem-webgl-canvas'].map(s => document.querySelectorAll(s).length)")
+    check(7, counts == [1, 0], f"{label} has one film canvas and no WebGL canvas {counts}")
+    if counts[0] != 1:
         return
     scroll_to(page, 0.5)
     page.wait_for_timeout(600)
     info = page.evaluate("""() => {
-      const c = document.querySelector('#emblem-webgl-canvas');
+      const c = document.querySelector('#hero-film-canvas');
       const s = getComputedStyle(c);
-      const r = c.getBoundingClientRect();
-      return {
-        dpr: r.width ? c.width / r.width : 0,
-        pointer: s.pointerEvents,
-        opacity: parseFloat(s.opacity),
-        w: Math.round(r.width),
-        h: Math.round(r.height),
-      };
+      return { position: s.position, pointer: s.pointerEvents, opacity: parseFloat(s.opacity), scroll: scrollY };
     }""")
-    b1 = c_loc.screenshot()
-    page.wait_for_timeout(500)
-    b2 = c_loc.screenshot()
-    im = Image.open(io.BytesIO(b1)).convert("RGBA")
-    extrema = im.getextrema()
-    non_blank = any(hi > lo for (lo, hi) in extrema[:3])
-    animating = hashlib.md5(b1).hexdigest() != hashlib.md5(b2).hexdigest()
-    ok = info["opacity"] > 0.1 and info["pointer"] == "none" and non_blank and animating
-    check(7, ok, f"{label} live 3D WebGL emblem {info} non_blank={non_blank} animating={animating}")
+    first = canvas_shot(page)
+    page.wait_for_timeout(600)
+    second = canvas_shot(page)
+    still = page.evaluate("scrollY") == info["scroll"]
+    low, high = first.getchannel("A").getextrema()
+    drawn = high > 200 and any(hi > lo for lo, hi in first.convert("RGB").getextrema())
+    animating = first.tobytes() != second.tobytes()
+    ok = info["position"] == "fixed" and info["pointer"] == "none" and info["opacity"] > 0.1
+    check(7, ok, f"{label} film canvas is fixed, click-through, and visible {info}")
+    check(7, drawn, f"{label} film canvas is not blank")
+    check(7, low == 0, f"{label} film canvas is clear around the avatar")
+    check(7, still and animating, f"{label} avatar moves on its own, animating={animating} page still={still}")
 
 
 def route_checks(browser, origin, out, use_3d):
@@ -267,7 +272,7 @@ def route_checks(browser, origin, out, use_3d):
                 check(8, page.locator('[data-offering="owner-dashboard"]').count() == 1, f"{label} dashboard row is marked")
                 film_canvas_checks(page, label)
             if use_3d:
-                webgl_emblem_checks(page, label)
+                film_avatar_checks(page, label)
             ext_fonts = [u for u in log["urls"] if "fonts.googleapis.com" in u or "fonts.gstatic.com" in u]
             check(8, not ext_fonts, f"{label} self-hosted fonts only {ext_fonts}")
             check(3, not log["errors"], f"{label} clean run {log['errors'][:5]}")
@@ -325,7 +330,7 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--out", default="artifacts/verify")
     parser.add_argument("--root", default=str(SCRIPT_ROOT))
-    parser.add_argument("--no-3d", action="store_true", help="skip live 3D WebGL checks")
+    parser.add_argument("--no-3d", action="store_true", help="skip the GLB file and live avatar canvas checks")
     parser.add_argument("--skip-lighthouse", action="store_true", help="local loops only, not valid as proof")
     parser.add_argument("--static-only", action="store_true", help="hash, palette, booking, and GLB checks only")
     args = parser.parse_args()
