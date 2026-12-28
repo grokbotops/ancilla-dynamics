@@ -562,7 +562,7 @@ def check_redesign(root: Path, pages: list[PageDoc], opts: Options) -> list[Find
     real_estate = by_rel.get("real-estate/index.html")
     if real_estate is not None:
         visible = " ".join(real_estate.parser.visible_text().split())
-        for needle in ("Clear boundaries", "Never brokerage advice", "Fair Housing safe", "No promised closings or commissions", BOOKING_URL):
+        for needle in ("Clear boundaries", "Never brokerage advice", "Fair Housing compliance", "No promised closings or commissions", BOOKING_URL):
             if needle not in visible and needle not in real_estate.raw:
                 findings.append(Finding("redesign", "real-estate/index.html", f"missing real estate string: {needle}"))
     trades_page = by_rel.get("trades/index.html")

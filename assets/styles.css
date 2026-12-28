@@ -475,3 +475,14 @@ body[data-grab="active"] { cursor: grabbing; user-select: none; -webkit-user-sel
   .opening:not(.hero--film) .opening__copy .lede { margin-top: 14px; font-size: 1.0625rem; }
   .opening:not(.hero--film) .opening__copy .actions { margin-top: 16px; }
 }
+
+/* Home: each showcase door panel is clickable as a whole. */
+.showcase .panel { position: relative; }
+.showcase .panel__name a::after { content: ""; position: absolute; inset: 0; z-index: 1; }
+.showcase .panel__name a:hover, .showcase .panel__name a:focus-visible { text-decoration: underline; text-underline-offset: .08em; }
+/* Trades: live demo number right under the hero. */
+.demo-call__number { margin-top: 18px; text-align: center; }
+.demo-call .lede { text-align: center; margin-inline: auto; }
+.demo-call .section__title { text-align: center; }
+.demo-call__number a { font-family: var(--mono); font-size: clamp(1.75rem, 4vw, 3rem); letter-spacing: .02em; color: var(--lumen); text-decoration: none; }
+.demo-call__number a:hover, .demo-call__number a:focus-visible { text-decoration: underline; }
