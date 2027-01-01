@@ -486,3 +486,15 @@ body[data-grab="active"] { cursor: grabbing; user-select: none; -webkit-user-sel
 .demo-call .section__title { text-align: center; }
 .demo-call__number a { font-family: var(--mono); font-size: clamp(1.75rem, 4vw, 3rem); letter-spacing: .02em; color: var(--lumen); text-decoration: none; }
 .demo-call__number a:hover, .demo-call__number a:focus-visible { text-decoration: underline; }
+
+/* ---------- Legal pages (refund, terms, privacy) ---------- */
+.legal { padding-top: calc(var(--head) + clamp(40px, 8vh, 96px)); }
+.legal__col { max-width: 46rem; }
+.legal h1 { margin-bottom: clamp(24px, 4vh, 40px); }
+.legal__body h2 { margin-top: clamp(32px, 5vh, 48px); margin-bottom: 12px; font-size: clamp(1.375rem, 1.2rem + .8vw, 1.75rem); font-weight: 600; letter-spacing: -.02em; line-height: 1.2; }
+.legal__body h3 { margin-top: 24px; margin-bottom: 8px; font-size: 1.125rem; font-weight: 600; }
+.legal__body ul { padding-left: 1.2rem; margin-top: .6em; }
+.legal__body li { margin: .35rem 0; }
+.legal__body li::marker { color: var(--lumen); }
+.legal__body a { text-decoration: underline; text-underline-offset: .18em; }
+.legal__body blockquote { margin: .75rem 0; padding-left: 1rem; border-left: 3px solid var(--lumen); }
