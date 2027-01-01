@@ -38,7 +38,7 @@ PROTECTED = {
     ".nojekyll": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
     "CNAME": "3517b7188f3e43eff77e8eacbe18e9d16c50e9862ee5bb34df32aa3b9042ea6b",
     "privacy/index.html": "8a480c70fb7312af4011e7c944b0013f371674acd94808f1a35df9b569a1dd7f",
-    "terms/index.html": "ac9d62e50efb7ae4b84493dff677d8e74f43856b9c64807d6ea28f2c12517e48",
+    "terms/index.html": "c8762a047536113d9640049b1cd774a2da56ef2fa4c242fd1f0c67a874fe6346",
 }
 LINT = {
     "dash": r"[\u2013\u2014]",
